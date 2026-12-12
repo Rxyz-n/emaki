@@ -16,7 +16,7 @@ import { Separator } from "@/components/ui/separator";
 import { SegmentedControl } from "@/components/widget/segmented-control";
 import type { FeedLayout, PostFilter } from "@/lib/advanced-config";
 
-/** What the feed contains (period, rating, type), then how it is shown (layout, loading). */
+/** What the feed contains (period, rating, type), then how it is shown (layout, paging). */
 export function AdvancedOptions({
   rating,
   type,
@@ -105,7 +105,7 @@ export function AdvancedOptions({
         />
         {/* TODO: build Pages, and save this choice in a cookie too. */}
         <SegmentedControl
-          label="Loading"
+          label="Paging"
           defaultValue="infinite"
           options={[
             { value: "infinite", label: "Infinite" },

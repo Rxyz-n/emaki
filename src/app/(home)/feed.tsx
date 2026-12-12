@@ -195,9 +195,7 @@ function uniquePosts({ pages }: { pages: FeedPage[] }): Post[] {
 function LoadError({ onRetry }: { onRetry: () => void }) {
   return (
     <div role="alert" className="flex flex-col items-center gap-3 py-8">
-      <p className="text-muted-foreground">
-        Couldn&rsquo;t load posts from Danbooru.
-      </p>
+      <p className="text-muted-foreground">Couldn&rsquo;t load posts.</p>
       <button
         type="button"
         onClick={onRetry}
