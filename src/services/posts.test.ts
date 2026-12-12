@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
 import { getFeedPage, isFeedPageParam } from "./posts";
 
 // cacheLife only works inside the Next.js runtime.

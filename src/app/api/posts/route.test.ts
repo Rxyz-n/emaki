@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
 import { getFeedPage } from "@/services/posts";
+
 import { GET } from "./route";
 
 vi.mock("@/services/posts", async (importOriginal) => ({

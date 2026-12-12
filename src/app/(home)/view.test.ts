@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { homeHref, parseHomeView, periods, tabs } from "./view";
 
 describe("home view", () => {

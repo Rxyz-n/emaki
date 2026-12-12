@@ -1,5 +1,7 @@
 import "server-only";
+
 import { cacheLife } from "next/cache";
+
 import { api } from "./api";
 
 export type FeedTab = "hot" | "new";

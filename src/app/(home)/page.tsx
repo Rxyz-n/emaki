@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+
 import { getFeedPage } from "@/services/posts";
+
 import { HomeContent } from "./home-content";
 import { parseHomeView } from "./view";
 

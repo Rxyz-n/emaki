@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Be_Vietnam_Pro, JetBrains_Mono } from "next/font/google";
+
 import "./globals.css";
+
 import { Providers } from "./providers";
 
 const beVietnamPro = Be_Vietnam_Pro({

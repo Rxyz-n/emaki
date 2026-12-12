@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { type ReactNode, Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
+
+import { Input } from "@/components/form/input";
 import {
   InputGroup,
   InputGroupAddon,
@@ -9,7 +11,6 @@ import {
   InputGroupText,
   InputGroupTextarea,
 } from "@/components/form/input-group";
-import { Input } from "@/components/form/input";
 import { Bookmark, Search } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

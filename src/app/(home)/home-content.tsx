@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Suspense, use } from "react";
+
 import {
   InputGroup,
   InputGroupAddon,
@@ -14,14 +15,15 @@ import { Badge } from "@/components/ui/badge";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { FeedPage } from "@/services/posts";
+
 import { Feed, FeedPlaceholder, postGrid } from "./feed";
 import {
   feedPosts,
-  type RankedPost,
   rankedPosts,
   trendingTags,
+  type RankedPost,
 } from "./sample-data";
-import { type HomeView, homeHref, parseHomeView, periods, tabs } from "./view";
+import { homeHref, parseHomeView, periods, tabs, type HomeView } from "./view";
 
 const tabLabels = { hot: "Hot", new: "New", top: "Top" };
 const periodLabels = { day: "Day", week: "Week", month: "Month" };

@@ -5,13 +5,14 @@ import { Masonry } from "masonic";
 import Image from "next/image";
 import {
   cloneElement,
-  type ComponentProps,
   createContext,
-  type CSSProperties,
-  type ReactElement,
   use,
   useSyncExternalStore,
+  type ComponentProps,
+  type CSSProperties,
+  type ReactElement,
 } from "react";
+
 import { Skeleton } from "@/components/ui/skeleton";
 import type { FeedPage, FeedTab, Post } from "@/services/posts";
 
