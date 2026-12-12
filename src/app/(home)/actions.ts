@@ -33,3 +33,10 @@ export async function savePostType(type: PostType) {
 export async function saveFeedLayout(layout: FeedLayout) {
   await saveCookie("layout", parseFeedLayout(layout));
 }
+
+/** Without their cookies, rating and type fall back to Safe and All. */
+export async function resetFilters() {
+  const cookieStore = await cookies();
+  cookieStore.delete("rating");
+  cookieStore.delete("type");
+}

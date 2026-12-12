@@ -1,14 +1,17 @@
 "use client";
 
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { use } from "react";
+import { use, useTransition } from "react";
 
+import { Button } from "@/components/ui/button";
 import { FeedPlaceholder } from "@/components/widget/feed-placeholder";
 import { LoadError } from "@/components/widget/load-error";
 import { PostGrid } from "@/components/widget/post-grid";
 import { PostMasonry } from "@/components/widget/post-masonry";
 import type { FeedLayout, PostFilter } from "@/lib/advanced-config";
 import type { FeedPage, FeedTab, Post } from "@/services/posts";
+
+import { resetFilters } from "./actions";
 
 async function fetchFeedPage(
   tab: FeedTab,
@@ -26,6 +29,30 @@ async function fetchFeedPage(
 function uniquePosts({ pages }: { pages: FeedPage[] }): Post[] {
   const posts = pages.flatMap((page) => page.posts);
   return [...new Map(posts.map((post) => [post.id, post])).values()];
+}
+
+function EmptyFeed({ rating, type }: PostFilter) {
+  const [resetting, startTransition] = useTransition();
+  const filtered = rating !== "safe" || type !== "all";
+  return (
+    <div role="status" className="flex flex-col items-center gap-3 py-8">
+      <p className="text-muted-foreground">
+        {filtered ? "No posts match your filters." : "No posts yet."}
+      </p>
+      {filtered && (
+        <Button
+          type="button"
+          variant="outline"
+          tone="secondary"
+          size="sm"
+          disabled={resetting}
+          onClick={() => startTransition(() => resetFilters())}
+        >
+          Reset filters
+        </Button>
+      )}
+    </div>
+  );
 }
 
 const loadError = "Couldn’t load posts.";
@@ -68,6 +95,7 @@ export function Feed({
   if (!posts && isError)
     return <LoadError message={loadError} onRetry={() => refetch()} />;
   if (!posts) return <FeedPlaceholder layout={layout} />;
+  if (posts.length === 0) return <EmptyFeed rating={rating} type={type} />;
 
   const loadMore = () => {
     if (hasNextPage && !isFetching && !isError) fetchNextPage();
