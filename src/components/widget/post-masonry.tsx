@@ -1,0 +1,106 @@
+"use client";
+
+import { Masonry } from "masonic";
+import {
+  cloneElement,
+  createContext,
+  use,
+  type ComponentProps,
+  type CSSProperties,
+  type ReactElement,
+} from "react";
+
+import { Skeleton } from "@/components/ui/skeleton";
+import { useMediaQuery } from "@/hooks/use-media-query";
+import type { Post } from "@/services/posts";
+
+import { FeedPlaceholder } from "./feed-placeholder";
+import { PostCard } from "./post-card";
+
+type MasonryCell = ReactElement<{
+  style: CSSProperties;
+  children: ReactElement<{ index: number }>;
+}>;
+
+// masonic passes no custom props to its container.
+const LoadingMore = createContext(false);
+
+/** The lowest cell of each column. Cells that masonic is still measuring have no position. */
+function lastCells(cells: MasonryCell[]) {
+  const columns = new Map<unknown, MasonryCell>();
+  for (const cell of cells) {
+    const { left, top } = cell.props.style;
+    if (top === undefined) continue;
+    const last = columns.get(left);
+    if (!last || Number(top) > Number(last.props.style.top))
+      columns.set(left, cell);
+  }
+  return new Set(columns.values());
+}
+
+// masonic renders cells in search-tree order. Sort them so Tab and screen readers follow the feed.
+function MasonryList({
+  children,
+  ...props
+}: Omit<ComponentProps<"div">, "children"> & { children: MasonryCell[] }) {
+  const loadingCells = use(LoadingMore) ? lastCells(children) : null;
+  return (
+    <div {...props}>
+      {children
+        .toSorted(
+          (a, b) => a.props.children.props.index - b.props.children.props.index,
+        )
+        .map((cell) =>
+          loadingCells?.has(cell)
+            ? cloneElement(
+                cell,
+                undefined,
+                cell.props.children,
+                // Hangs below the cell, so each column continues without a gap.
+                <Skeleton className="absolute inset-x-0 top-full mt-4 aspect-[3/4] rounded-2xl [@media(width<=30rem)]:mt-3" />,
+              )
+            : cell,
+        )}
+    </div>
+  );
+}
+
+/**
+ * Cards keep the shape of their image. Scrolls with the window, not with a parent element.
+ *
+ * Give each list of posts its own `key`: masonic caches positions by index.
+ */
+export function PostMasonry({
+  posts,
+  loadingMore,
+  onNearEnd,
+}: {
+  posts: Post[];
+  loadingMore: boolean;
+  onNearEnd: () => void;
+}) {
+  // null on the server: masonic needs the window size, so it only renders after hydration.
+  const isPhone = useMediaQuery("(width <= 30rem)");
+  if (isPhone === null) return <FeedPlaceholder layout="masonry" />;
+
+  return (
+    <LoadingMore value={loadingMore}>
+      <Masonry
+        items={posts}
+        itemKey={(post) => post.id}
+        as={MasonryList}
+        // Not an inline function: masonic remounts every card if `render` changes identity.
+        render={PostCard}
+        columnWidth={200}
+        maxColumnCount={5}
+        columnCount={isPhone ? 2 : undefined}
+        columnGutter={isPhone ? 12 : 16}
+        role="list"
+        tabIndex={-1}
+        onRender={(_, lastIndex) => {
+          if (lastIndex >= posts.length - 10) onNearEnd();
+        }}
+      />
+    </LoadingMore>
+  );
+}

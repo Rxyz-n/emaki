@@ -1,11 +1,12 @@
 import { Suspense, use } from "react";
 
 import { AdvancedOptions } from "@/components/widget/advanced-options";
+import { FeedPlaceholder } from "@/components/widget/feed-placeholder";
 import { SegmentedLinks } from "@/components/widget/segmented-control";
 import type { FeedLayout, PostFilter } from "@/lib/advanced-config";
 import type { FeedPage } from "@/services/posts";
 
-import { Feed, FeedPlaceholder } from "./feed";
+import { Feed } from "./feed";
 import { Ranking } from "./ranking";
 import { TrendingTags } from "./trending-tags";
 import { feedTab, homeHref, parseHomeView, tabs } from "./view";
