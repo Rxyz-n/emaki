@@ -1,0 +1,40 @@
+{
+  "skills": {
+    "grilling": {
+      "commit": "de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e",
+      "computedHash": "d5a97de4772ce8bd340be2870235fe94a0c97ec19cfb33f1d9459d59a9dbbd40",
+      "skillPath": "skills/productivity/grilling/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "playwright-skill": {
+      "commit": "dd47a6a023e249eb1b36e9e943eab89d0900865d",
+      "computedHash": "11a5e9fbfdb24afdd7f7a682711f68a9caa6be91b70d8531e578fdce438e0fad",
+      "skillPath": "skills/playwright-skill/SKILL.md",
+      "source": "lackeyjb/playwright-skill",
+      "sourceType": "github"
+    },
+    "prototype": {
+      "commit": "de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e",
+      "computedHash": "3401d13909707b567ebffae8759651699929ab1a4a771b71a2de9730712c6361",
+      "skillPath": "skills/engineering/prototype/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "test-driven-development": {
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "computedHash": "2782702b2cf69ace085ed30d067b6f8bfd2d777ad51770fc5bdae9cb5c1b5c04",
+      "skillPath": "skills/test-driven-development/SKILL.md",
+      "source": "obra/superpowers",
+      "sourceType": "github"
+    },
+    "ui-ux-pro-max": {
+      "commit": "95b29e8302d486bb41278b3e0d3602637d7e059a",
+      "computedHash": "5f678a8c5dc6cd73668cb1b69631dd0fd5b3d34570019d835bc60315f128ecaf",
+      "skillPath": ".claude/skills/ui-ux-pro-max/SKILL.md",
+      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

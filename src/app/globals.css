@@ -1,0 +1,110 @@
+@import "tailwindcss" source("../");
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Colors and font: see docs/DESIGN.md */
+:root {
+  color-scheme: light;
+  --sakura: oklch(0.773 0.148 357.8);
+  --sakura-foreground: oklch(0.200 0.050 357.8);
+  --primary: var(--sakura);
+  --primary-foreground: var(--sakura-foreground);
+  --background: color-mix(in oklab, var(--sakura) 1%, #FBFBFB);
+  --foreground: oklch(0.220 0.004 357.8);
+  --card: oklch(0.962 0.002 357.8);
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --secondary: var(--muted);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.962 0.002 357.8);
+  --muted-foreground: oklch(0.490 0.005 357.8);
+  --accent: oklch(0.912 0.005 357.8);
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(0.520 0.190 27.0);
+  --border: oklch(0.902 0.003 357.8);
+  --input: var(--border);
+  --ring: var(--sakura-text);
+  --sakura-text: oklch(0.506 0.181 0.8);
+  --tag-artist: oklch(0.490 0.133 48.1);
+  --tag-character: oklch(0.489 0.113 153.1);
+  --tag-copyright: oklch(0.500 0.186 303.0);
+  --tag-general: oklch(0.496 0.155 257.9);
+}
+
+.dark {
+  color-scheme: dark;
+  --background: color-mix(in oklab, var(--sakura) 1%, #111111);
+  --foreground: oklch(0.945 0.002 357.8);
+  --card: oklch(0.222 0.002 357.8);
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --secondary: var(--muted);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.222 0.002 357.8);
+  --muted-foreground: oklch(0.720 0.004 357.8);
+  --accent: oklch(0.300 0.005 357.8);
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(0.700 0.180 27.0);
+  --border: oklch(0.300 0.003 357.8);
+  --input: var(--border);
+  --ring: var(--sakura-text);
+  --sakura-text: oklch(0.773 0.148 357.8);
+  --tag-artist: oklch(0.791 0.132 49.2);
+  --tag-character: oklch(0.798 0.129 156.1);
+  --tag-copyright: oklch(0.798 0.131 306.8);
+  --tag-general: oklch(0.793 0.106 254.5);
+}
+
+@theme inline {
+  --font-sans:
+    var(--font-be-vietnam-pro), "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP",
+    sans-serif;
+  --font-mono: var(--font-jetbrains-mono), monospace;
+  /* macOS text styles: Callout, Body, Title 2, Title 1, Large Title */
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 0.9375rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1rem;
+  --text-lg: 1.0625rem;
+  --text-lg--line-height: 1.375rem;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.625rem;
+  --text-2xl: 1.625rem;
+  --text-2xl--line-height: 2rem;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sakura: var(--sakura);
+  --color-sakura-foreground: var(--sakura-foreground);
+  --color-sakura-text: var(--sakura-text);
+  --color-tag-artist: var(--tag-artist);
+  --color-tag-character: var(--tag-character);
+  --color-tag-copyright: var(--tag-copyright);
+  --color-tag-general: var(--tag-general);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-sm text-foreground;
+  }
+}
