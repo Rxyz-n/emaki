@@ -1,6 +1,9 @@
 "use client";
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  QueryClientProvider as _QueryClientProvider,
+  QueryClient,
+} from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
 let browserQueryClient: QueryClient | undefined;
@@ -11,10 +14,10 @@ function getQueryClient() {
   return (browserQueryClient ??= new QueryClient());
 }
 
-export function Providers({ children }: { children: ReactNode }) {
+export function QueryClientProvider({ children }: { children: ReactNode }) {
   return (
-    <QueryClientProvider client={getQueryClient()}>
+    <_QueryClientProvider client={getQueryClient()}>
       {children}
-    </QueryClientProvider>
+    </_QueryClientProvider>
   );
 }

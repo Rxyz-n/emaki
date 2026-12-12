@@ -38,6 +38,7 @@ Pure components: props in, JSX out. No business logic, no data fetching. Local U
 - `src/components/ui/`: basic pieces (button, tabs, badge).
 - `src/components/form/`: inputs (input, input group, select, toggle).
 - `src/components/overlay/`: anything above the page (modal, popover, menu, tooltip).
+- `src/layout/`: parts shared by every page (header).
 
 ## Keyboard
 

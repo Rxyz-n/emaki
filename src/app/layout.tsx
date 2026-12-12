@@ -3,7 +3,8 @@ import { Be_Vietnam_Pro, JetBrains_Mono } from "next/font/google";
 
 import "./globals.css";
 
-import { Providers } from "./providers";
+import { Header } from "@/layout/header";
+import { QueryClientProvider } from "@/providers/query-client-provider";
 
 const beVietnamPro = Be_Vietnam_Pro({
   weight: ["400", "500", "600", "700"],
@@ -29,7 +30,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${beVietnamPro.variable} ${jetBrainsMono.variable} dark antialiased`}
     >
       <body>
-        <Providers>{children}</Providers>
+        <QueryClientProvider>
+          <Header />
+          {children}
+        </QueryClientProvider>
       </body>
     </html>
   );

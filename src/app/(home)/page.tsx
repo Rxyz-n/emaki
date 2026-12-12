@@ -22,6 +22,7 @@ async function getFirstPage(searchParams: PageProps<"/">["searchParams"]) {
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
     <div className="mx-auto max-w-[90rem] px-6">
+      <h1 className="sr-only">Emaki</h1>
       <Suspense fallback={<HomeContent />}>
         <HomeContent
           searchParams={searchParams}

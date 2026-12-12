@@ -2,15 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Suspense, use } from "react";
 
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@/components/form/input-group";
-import { Bookmark, Search } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -42,7 +35,6 @@ export function HomeContent({
 }: Partial<Pick<PageProps<"/">, "searchParams">> & {
   firstPage?: Promise<FeedPage | null>;
 }) {
-  const router = useRouter();
   const view = searchParams && parseHomeView(use(searchParams));
 
   const periodTabs = (view: HomeView, inCard = false) => (
@@ -91,47 +83,6 @@ export function HomeContent({
 
   return (
     <>
-      <header className="flex flex-wrap items-center gap-x-4 gap-y-3 pt-5 pb-3">
-        <h1 className="text-lg font-bold">
-          <Link href="/" className="flex items-center gap-2 rounded-lg">
-            <span aria-hidden className="size-7 rounded-lg bg-primary" />
-            Emaki
-          </Link>
-        </h1>
-        {/* Phones: the search box takes its own row under the logo and Boards. */}
-        <form
-          role="search"
-          className="max-w-[40rem] flex-1 max-sm:order-last max-sm:max-w-none max-sm:basis-full"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const query = String(
-              new FormData(event.currentTarget).get("q"),
-            ).trim();
-            if (query) router.push(`/t/${encodeURIComponent(query)}`);
-          }}
-        >
-          <InputGroup className="h-11">
-            <InputGroupInput
-              type="search"
-              name="q"
-              aria-label="Search by tag"
-              placeholder="Search tags, artists…"
-              className="h-full"
-            />
-            <InputGroupAddon>
-              <Search className="size-4.5" />
-            </InputGroupAddon>
-          </InputGroup>
-        </form>
-        <Link
-          href="/boards"
-          className="ml-auto flex h-11 items-center gap-2 rounded-full border border-border bg-card px-4.5 font-medium hover:bg-accent active:opacity-70"
-        >
-          <Bookmark animated={false} className="size-4" />
-          Boards
-        </Link>
-      </header>
-
       <nav
         aria-label="Trending tags"
         className="flex flex-wrap items-center gap-2 pb-8"
