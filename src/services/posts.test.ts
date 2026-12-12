@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getFeedPage, isFeedPageParam } from "./posts";
+import { getDailyRanking, getFeedPage, isFeedPageParam } from "./posts";
 
 // cacheLife only works inside the Next.js runtime.
 vi.mock("next/cache", () => ({ cacheLife: vi.fn() }));
+
+const safe = { rating: "safe", type: "all" } as const;
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -15,7 +17,9 @@ function apiPost(id: number, fields = {}) {
     file_url: `https://cdn.donmai.us/original/${id}.png`,
     tag_string_artist: "some_artist",
     tag_string_copyright: "blue_archive",
+    file_ext: "png",
     media_asset: {
+      duration: null,
       variants: [
         { type: "180x180", url: `https://cdn.donmai.us/180x180/${id}.jpg` },
         { type: "360x360", url: `https://cdn.donmai.us/360x360/${id}.jpg` },
@@ -37,30 +41,44 @@ afterEach(() => {
 });
 
 describe("getFeedPage", () => {
-  it("asks for SFW posts by rank on Hot", async () => {
+  it("asks for posts by rank on Hot", async () => {
     fetchMock.mockResolvedValue(Response.json([]));
-    await getFeedPage("hot", null);
+    await getFeedPage("hot", null, safe);
     expect(requestedParams().get("tags")).toBe("order:rank rating:g");
     expect(requestedParams().has("page")).toBe(false);
   });
 
-  it("asks for SFW posts after the cursor on New", async () => {
+  it("asks for posts after the cursor on New", async () => {
     fetchMock.mockResolvedValue(Response.json([]));
-    await getFeedPage("new", "b123");
+    await getFeedPage("new", "b123", safe);
     expect(requestedParams().get("tags")).toBe("rating:g");
     expect(requestedParams().get("page")).toBe("b123");
   });
 
+  it.each([
+    ["all", "all", "order:rank"],
+    ["nsfw", "all", "order:rank rating:q,e"],
+    ["safe", "image", "order:rank rating:g -filetype:mp4,webm"],
+    ["all", "video", "order:rank filetype:mp4,webm"],
+  ] as const)(
+    "filters by rating %s and type %s",
+    async (rating, type, tags) => {
+      fetchMock.mockResolvedValue(Response.json([]));
+      await getFeedPage("hot", null, { rating, type });
+      expect(requestedParams().get("tags")).toBe(tags);
+    },
+  );
+
   it("sends a User-Agent, without which Cloudflare answers 403", async () => {
     fetchMock.mockResolvedValue(Response.json([]));
-    await getFeedPage("new", null);
+    await getFeedPage("new", null, safe);
     const headers = new Headers(fetchMock.mock.calls[0][1]?.headers);
     expect(headers.get("user-agent")).toBeTruthy();
   });
 
   it("keeps only the fields the cards use", async () => {
     fetchMock.mockResolvedValue(Response.json([apiPost(7)]));
-    const { posts } = await getFeedPage("new", null);
+    const { posts } = await getFeedPage("new", null, safe);
     expect(posts).toEqual([
       {
         id: 7,
@@ -70,8 +88,31 @@ describe("getFeedPage", () => {
         height: 1600,
         copyright: "blue archive",
         artist: "some_artist",
+        isVideo: false,
+        duration: null,
       },
     ]);
+  });
+
+  it("tells videos from animated images", async () => {
+    const { media_asset } = apiPost(1);
+    const animated = { media_asset: { ...media_asset, duration: 2.5 } };
+    fetchMock.mockResolvedValue(
+      Response.json([
+        apiPost(4, { ...animated, file_ext: "mp4" }),
+        apiPost(3, { ...animated, file_ext: "webm" }),
+        apiPost(2, { ...animated, file_ext: "gif" }),
+        apiPost(1, { ...animated, file_ext: "zip" }),
+      ]),
+    );
+    const { posts } = await getFeedPage("new", null, safe);
+    expect(posts.map((post) => post.isVideo)).toEqual([
+      true,
+      true,
+      false,
+      false,
+    ]);
+    expect(posts[0].duration).toBe(2.5);
   });
 
   it("handles several or missing artists and copyrights", async () => {
@@ -81,7 +122,7 @@ describe("getFeedPage", () => {
         apiPost(1, { tag_string_artist: "", tag_string_copyright: "" }),
       ]),
     );
-    const { posts } = await getFeedPage("new", null);
+    const { posts } = await getFeedPage("new", null, safe);
     expect(posts.map(({ artist, copyright }) => [artist, copyright])).toEqual([
       ["a, b", "x y"],
       ["Unknown artist", ""],
@@ -91,26 +132,59 @@ describe("getFeedPage", () => {
   it("drops hidden posts but still pages past them", async () => {
     const hidden = apiPost(5, { file_url: undefined, media_asset: {} });
     fetchMock.mockResolvedValue(Response.json([apiPost(6), hidden]));
-    const { posts, nextPage } = await getFeedPage("new", null);
+    const { posts, nextPage } = await getFeedPage("new", null, safe);
     expect(posts.map((post) => post.id)).toEqual([6]);
     expect(nextPage).toBe("b5");
   });
 
   it("pages Hot by number, because order:rank ignores id cursors", async () => {
     fetchMock.mockImplementation(async () => Response.json([apiPost(9)]));
-    expect((await getFeedPage("hot", null)).nextPage).toBe("2");
-    expect((await getFeedPage("hot", "2")).nextPage).toBe("3");
+    expect((await getFeedPage("hot", null, safe)).nextPage).toBe("2");
+    expect((await getFeedPage("hot", "2", safe)).nextPage).toBe("3");
   });
 
   it("has no next page after an empty one", async () => {
     fetchMock.mockImplementation(async () => Response.json([]));
-    expect((await getFeedPage("hot", "150")).nextPage).toBeNull();
-    expect((await getFeedPage("new", "b1")).nextPage).toBeNull();
+    expect((await getFeedPage("hot", "150", safe)).nextPage).toBeNull();
+    expect((await getFeedPage("new", "b1", safe)).nextPage).toBeNull();
   });
 
   it("throws when Danbooru answers with an error", async () => {
     fetchMock.mockResolvedValue(new Response("blocked", { status: 403 }));
-    await expect(getFeedPage("hot", null)).rejects.toThrow("403");
+    await expect(getFeedPage("hot", null, safe)).rejects.toThrow("403");
+  });
+});
+
+describe("getDailyRanking", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("asks for the 10 best posts of the last full day", async () => {
+    vi.setSystemTime("2026-12-12T13:00:00Z");
+    fetchMock.mockResolvedValue(Response.json([apiPost(7)]));
+    const posts = await getDailyRanking("safe");
+    expect(requestedParams().get("tags")).toBe(
+      "order:score rating:g date:2026-12-11",
+    );
+    expect(requestedParams().get("limit")).toBe("10");
+    expect(posts.map((post) => post.id)).toEqual([7]);
+  });
+
+  it("filters by rating", async () => {
+    vi.setSystemTime("2026-12-12T13:00:00Z");
+    fetchMock.mockResolvedValue(Response.json([]));
+    await getDailyRanking("nsfw");
+    expect(requestedParams().get("tags")).toBe(
+      "order:score rating:q,e date:2026-12-11",
+    );
+  });
+
+  it("uses Danbooru's time zone, not UTC", async () => {
+    // Still 11 December in New York.
+    vi.setSystemTime("2026-12-12T04:59:00Z");
+    fetchMock.mockResolvedValue(Response.json([]));
+    await getDailyRanking("safe");
+    expect(requestedParams().get("tags")).toContain("date:2026-12-10");
   });
 });
 

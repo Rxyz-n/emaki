@@ -12,10 +12,18 @@ import {
   InputGroupTextarea,
 } from "@/components/form/input-group";
 import { Bookmark, Search } from "@/components/icons";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/overlay/popover";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { LinkTabs } from "@/components/ui/link-tabs";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SegmentedControl } from "@/components/widget/segmented-control";
 
 export const metadata: Metadata = {
   title: "UI · Emaki",
@@ -242,6 +250,118 @@ export default function UiPage({ searchParams }: PageProps<"/ui">) {
         <Suspense fallback={<TabsExample />}>
           <TabsExample searchParams={searchParams} />
         </Suspense>
+      </Section>
+
+      <Section title="Popover">
+        <Example label="side">
+          {(["bottom", "top", "left", "right"] as const).map((side) => (
+            <Popover key={side}>
+              <PopoverTrigger asChild>
+                <Button type="button" variant="outline" tone="secondary">
+                  {side}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                side={side}
+                aria-label={`Popover on the ${side}`}
+                className="flex w-60 flex-col items-start gap-3"
+              >
+                <p>Press Esc or click outside to close.</p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  tone="secondary"
+                  size="sm"
+                >
+                  Button
+                </Button>
+              </PopoverContent>
+            </Popover>
+          ))}
+        </Example>
+      </Section>
+
+      <Section title="ScrollArea">
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Example label="vertical">
+            <ScrollArea
+              className="h-40 w-full rounded-2xl bg-card"
+              scrollbarClassName="py-4"
+            >
+              <ul className="flex flex-col gap-3 p-4">
+                {Array.from({ length: 20 }, (_, index) => (
+                  <li key={index}>Item {index + 1}</li>
+                ))}
+              </ul>
+            </ScrollArea>
+          </Example>
+          <Example label="horizontal, dragToScroll">
+            <ScrollArea
+              orientation="horizontal"
+              dragToScroll
+              className="w-full rounded-2xl bg-card"
+              scrollbarClassName="px-4"
+            >
+              <ul className="flex gap-3 p-4">
+                {Array.from({ length: 20 }, (_, index) => (
+                  <li key={index} className="shrink-0">
+                    Item {index + 1}
+                  </li>
+                ))}
+              </ul>
+            </ScrollArea>
+          </Example>
+        </div>
+      </Section>
+
+      <Section title="SegmentedControl">
+        <div className="grid gap-5 sm:grid-cols-2">
+          <div className="rounded-[1.25rem] bg-card p-5">
+            <SegmentedControl
+              label="Layout"
+              defaultValue="masonry"
+              options={[
+                { value: "masonry", label: "Masonry" },
+                { value: "grid", label: "Grid" },
+              ]}
+            />
+          </div>
+          <div className="rounded-[1.25rem] bg-card p-5">
+            <SegmentedControl
+              label="Period"
+              defaultValue="day"
+              options={[
+                { value: "day", label: "Day" },
+                { value: "week", label: "Week" },
+                { value: "month", label: "Month" },
+                { value: "year", label: "Year", disabled: true },
+              ]}
+            />
+          </div>
+        </div>
+      </Section>
+
+      <Section title="Separator">
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Example label="horizontal">
+            <div className="flex w-full flex-col gap-4 rounded-2xl bg-card py-4">
+              <p className="px-4">Full width</p>
+              <Separator />
+              <p className="px-4">Inset with mx-4</p>
+              <Separator className="mx-4" />
+              <p className="px-4">End</p>
+            </div>
+          </Example>
+          <Example label="vertical">
+            <div className="flex items-center gap-3 rounded-2xl bg-card p-4">
+              <span className="py-2">Full height</span>
+              <Separator orientation="vertical" />
+              <span>h-4 self-center</span>
+              <Separator orientation="vertical" className="h-4 self-center" />
+              <span>End</span>
+            </div>
+          </Example>
+        </div>
       </Section>
 
       <Section title="Skeleton">

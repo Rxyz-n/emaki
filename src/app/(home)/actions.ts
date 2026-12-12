@@ -1,0 +1,29 @@
+"use server";
+
+import { cookies } from "next/headers";
+
+import {
+  parsePostType,
+  parseRating,
+  type PostType,
+  type Rating,
+} from "@/lib/post-filter";
+
+// Each choice has its own cookie, so two quick changes cannot overwrite each other.
+async function saveCookie(name: string, value: string) {
+  const cookieStore = await cookies();
+  cookieStore.set(name, value, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: 60 * 60 * 24 * 365,
+  });
+}
+
+export async function saveRating(rating: Rating) {
+  await saveCookie("rating", parseRating(rating));
+}
+
+export async function savePostType(type: PostType) {
+  await saveCookie("type", parsePostType(type));
+}

@@ -21,15 +21,30 @@ describe("GET /api/posts", () => {
   it("returns a feed page", async () => {
     const page = { posts: [], nextPage: "3" };
     vi.mocked(getFeedPage).mockResolvedValue(page);
-    const response = await get("?tab=hot&page=2");
+    const response = await get("?tab=hot&page=2&rating=nsfw&type=video");
     expect(await response.json()).toEqual(page);
-    expect(getFeedPage).toHaveBeenCalledWith("hot", "2");
+    expect(getFeedPage).toHaveBeenCalledWith("hot", "2", {
+      rating: "nsfw",
+      type: "video",
+    });
   });
 
-  it("returns the first page without `page`", async () => {
+  it("returns the first page, safe posts only, without other params", async () => {
     vi.mocked(getFeedPage).mockResolvedValue({ posts: [], nextPage: null });
     await get("?tab=new");
-    expect(getFeedPage).toHaveBeenCalledWith("new", null);
+    expect(getFeedPage).toHaveBeenCalledWith("new", null, {
+      rating: "safe",
+      type: "all",
+    });
+  });
+
+  it("stays on safe posts when the rating is unknown", async () => {
+    vi.mocked(getFeedPage).mockResolvedValue({ posts: [], nextPage: null });
+    await get("?tab=new&rating=x&type=x");
+    expect(getFeedPage).toHaveBeenCalledWith("new", null, {
+      rating: "safe",
+      type: "all",
+    });
   });
 
   it("rejects bad input without calling Danbooru", async () => {

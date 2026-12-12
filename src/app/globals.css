@@ -111,3 +111,10 @@
     @apply outline-2 outline-offset-2 outline-ring;
   }
 }
+
+/* Changes nothing. Radix waits for a keyframe animation before it removes an overlay, so this gives closing transitions time to run. */
+@keyframes hold {
+  to {
+    visibility: visible;
+  }
+}

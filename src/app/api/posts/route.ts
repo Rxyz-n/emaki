@@ -1,6 +1,7 @@
+import { parsePostType, parseRating } from "@/lib/post-filter";
 import { getFeedPage, isFeedPageParam } from "@/services/posts";
 
-/** Feed pages for infinite scroll: `?tab=hot|new&page=<nextPage>`. */
+/** Feed pages for infinite scroll: `?tab=hot|new&page=<nextPage>&rating=safe&type=all`. */
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const tab = params.get("tab");
@@ -13,7 +14,11 @@ export async function GET(request: Request) {
   }
 
   try {
-    return Response.json(await getFeedPage(tab, page));
+    const filter = {
+      rating: parseRating(params.get("rating")),
+      type: parsePostType(params.get("type")),
+    };
+    return Response.json(await getFeedPage(tab, page, filter));
   } catch (error) {
     console.error(error);
     return Response.json({ error: "Danbooru is unavailable" }, { status: 502 });

@@ -3,6 +3,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Masonry } from "masonic";
 import Image from "next/image";
+import Link from "next/link";
 import {
   cloneElement,
   createContext,
@@ -14,11 +15,9 @@ import {
 } from "react";
 
 import { Skeleton } from "@/components/ui/skeleton";
+import { MediaBadge } from "@/components/widget/media-badge";
+import type { PostFilter } from "@/lib/post-filter";
 import type { FeedPage, FeedTab, Post } from "@/services/posts";
-
-// Same column rules as the masonry: at least 12.5rem wide, at most 5 columns.
-export const postGrid =
-  "grid grid-cols-[repeat(auto-fill,minmax(max(12.5rem,(100%-4rem)/5),1fr))] gap-4 [@media(width<=30rem)]:grid-cols-2 [@media(width<=30rem)]:gap-3";
 
 const phoneQuery = "(width <= 30rem)";
 
@@ -30,7 +29,7 @@ function subscribePhone(onChange: () => void) {
 
 export function FeedPlaceholder() {
   return (
-    <div className={postGrid}>
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(max(12.5rem,(100%-4rem)/5),1fr))] gap-4 [@media(width<=30rem)]:grid-cols-2 [@media(width<=30rem)]:gap-3">
       {Array.from({ length: 10 }, (_, index) => (
         <Skeleton key={index} className="aspect-[3/4] rounded-2xl" />
       ))}
@@ -92,9 +91,9 @@ function PostCard({ data: post, index }: { data: Post; index: number }) {
   return (
     <article>
       <div className="group relative">
-        <a
-          href={`https://danbooru.donmai.us/posts/${post.id}`}
-          className="block rounded-2xl"
+        <Link
+          href={`/posts/${post.id}`}
+          className="block overflow-hidden rounded-2xl"
         >
           {/* unoptimized: SPEC says not to re-host images */}
           <Image
@@ -107,9 +106,10 @@ function PostCard({ data: post, index }: { data: Post; index: number }) {
             loading={index < 15 ? "eager" : "lazy"}
             // The small preview shows until the full image covers it.
             style={{ backgroundImage: `url("${post.previewUrl}")` }}
-            className="h-auto w-full rounded-2xl bg-card bg-cover"
+            className="h-auto w-full bg-card bg-cover transition-[scale] duration-250 ease-[cubic-bezier(0.23,1,0.32,1)] motion-safe:group-hover:scale-105"
           />
-        </a>
+          <MediaBadge isVideo={post.isVideo} duration={post.duration} />
+        </Link>
         {/* Touch screens have no hover, so the button would be an invisible tap target. */}
         <button
           type="button"
@@ -129,8 +129,9 @@ function PostCard({ data: post, index }: { data: Post; index: number }) {
 async function fetchFeedPage(
   tab: FeedTab,
   page: string | null,
+  filter: PostFilter,
 ): Promise<FeedPage> {
-  const params = new URLSearchParams({ tab });
+  const params = new URLSearchParams({ tab, ...filter });
   if (page) params.set("page", page);
   const response = await fetch(`/api/posts?${params}`);
   if (!response.ok) throw new Error(`Feed request failed: ${response.status}`);
@@ -147,7 +148,7 @@ function LoadError({ onRetry }: { onRetry: () => void }) {
   return (
     <div role="alert" className="flex flex-col items-center gap-3 py-8">
       <p className="text-muted-foreground">
-        Couldn’t load posts from Danbooru.
+        Couldn&rsquo;t load posts from Danbooru.
       </p>
       <button
         type="button"
@@ -163,8 +164,10 @@ function LoadError({ onRetry }: { onRetry: () => void }) {
 /** `firstPage` resolves to null if the server could not load it: the browser then tries itself. */
 export function Feed({
   tab,
+  rating,
+  type,
   firstPage,
-}: {
+}: PostFilter & {
   tab: FeedTab;
   firstPage: Promise<FeedPage | null>;
 }) {
@@ -184,8 +187,8 @@ export function Feed({
     fetchNextPage,
     refetch,
   } = useInfiniteQuery({
-    queryKey: ["feed", tab],
-    queryFn: ({ pageParam }) => fetchFeedPage(tab, pageParam),
+    queryKey: ["feed", tab, rating, type],
+    queryFn: ({ pageParam }) => fetchFeedPage(tab, pageParam, { rating, type }),
     initialPageParam: null as string | null,
     getNextPageParam: (lastPage) => lastPage.nextPage,
     initialData: initialPage
