@@ -4,6 +4,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { use } from "react";
 
 import { FeedPlaceholder } from "@/components/widget/feed-placeholder";
+import { LoadError } from "@/components/widget/load-error";
 import { PostGrid } from "@/components/widget/post-grid";
 import { PostMasonry } from "@/components/widget/post-masonry";
 import type { FeedLayout, PostFilter } from "@/lib/advanced-config";
@@ -27,20 +28,7 @@ function uniquePosts({ pages }: { pages: FeedPage[] }): Post[] {
   return [...new Map(posts.map((post) => [post.id, post])).values()];
 }
 
-function LoadError({ onRetry }: { onRetry: () => void }) {
-  return (
-    <div role="alert" className="flex flex-col items-center gap-3 py-8">
-      <p className="text-muted-foreground">Couldn&rsquo;t load posts.</p>
-      <button
-        type="button"
-        onClick={onRetry}
-        className="h-8 cursor-pointer rounded-full bg-secondary px-3.5 font-medium hover:bg-accent active:opacity-70"
-      >
-        Try again
-      </button>
-    </div>
-  );
-}
+const loadError = "Couldn’t load posts.";
 
 /** `firstPage` resolves to null if the server could not load it: the browser then tries itself. */
 export function Feed({
@@ -77,7 +65,8 @@ export function Feed({
     retry: 1,
   });
 
-  if (!posts && isError) return <LoadError onRetry={() => refetch()} />;
+  if (!posts && isError)
+    return <LoadError message={loadError} onRetry={() => refetch()} />;
   if (!posts) return <FeedPlaceholder layout={layout} />;
 
   const loadMore = () => {
@@ -95,7 +84,9 @@ export function Feed({
       <div role="status" className="sr-only">
         {isFetchingNextPage && "Loading more posts"}
       </div>
-      {isError && !isFetching && <LoadError onRetry={() => fetchNextPage()} />}
+      {isError && !isFetching && (
+        <LoadError message={loadError} onRetry={() => fetchNextPage()} />
+      )}
     </>
   );
 }

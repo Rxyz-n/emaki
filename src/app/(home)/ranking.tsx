@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { LoadError } from "@/components/widget/load-error";
 import { MediaBadge } from "@/components/widget/media-badge";
 import type { Rating } from "@/lib/advanced-config";
 import { getDailyRanking } from "@/services/posts";
@@ -35,13 +36,7 @@ async function RankingList({ rating }: { rating: Rating }) {
     return null;
   });
 
-  if (!posts) {
-    return (
-      <p role="alert" className="px-5 pt-1 pb-4 text-muted-foreground">
-        Couldn&rsquo;t load the ranking.
-      </p>
-    );
-  }
+  if (!posts) return <LoadError message="Couldn’t load the ranking." />;
 
   return (
     <ol className={rowClass}>
