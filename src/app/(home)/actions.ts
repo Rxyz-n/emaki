@@ -1,17 +1,18 @@
 "use server";
 
 import { cookies } from "next/headers";
+import { redirect, RedirectType } from "next/navigation";
 
 import {
   parseFeedLayout,
   parsePostType,
   parseRating,
   type FeedLayout,
-  type PostType,
-  type Rating,
+  type PostFilter,
 } from "@/lib/advanced-config";
 
-// Each choice has its own cookie, so two quick changes cannot overwrite each other.
+import { homeHref, parseHomeView, type HomeView } from "./view";
+
 async function saveCookie(name: string, value: string) {
   const cookieStore = await cookies();
   cookieStore.set(name, value, {
@@ -22,16 +23,15 @@ async function saveCookie(name: string, value: string) {
   });
 }
 
-export async function saveRating(rating: Rating) {
+/** `view`: only when the period changed. It is in the URL, so saving it opens that URL. */
+export async function saveOptions(
+  { rating, type, layout }: PostFilter & { layout: FeedLayout },
+  view?: HomeView,
+) {
   await saveCookie("rating", parseRating(rating));
-}
-
-export async function savePostType(type: PostType) {
   await saveCookie("type", parsePostType(type));
-}
-
-export async function saveFeedLayout(layout: FeedLayout) {
   await saveCookie("layout", parseFeedLayout(layout));
+  if (view) redirect(homeHref(parseHomeView(view)), RedirectType.replace);
 }
 
 /** Without their cookies, rating and type fall back to Safe and All. */
