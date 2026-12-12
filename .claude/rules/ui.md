@@ -31,10 +31,12 @@ paths:
 
 Check these folders before creating a component.
 
+New UI components: only copy the code from shadcn. Do not install anything (shadcn CLI, packages) unless it is necessary. Necessary so far: `class-variance-authority` (variants) and `@radix-ui/react-slot` (`asChild`).
+
 Pure components: props in, JSX out. No business logic, no data fetching. Local UI state (open, hover, focus) is fine.
 
-- `src/components/ui/`: basic pieces (button, chip, tabs, badge).
-- `src/components/form/`: inputs (search box, select, toggle).
+- `src/components/ui/`: basic pieces (button, tabs, badge).
+- `src/components/form/`: inputs (input, input group, select, toggle).
 - `src/components/overlay/`: anything above the page (modal, popover, menu, tooltip).
 
 ## Keyboard

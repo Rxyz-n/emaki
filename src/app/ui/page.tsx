@@ -1,0 +1,254 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { type ReactNode, Suspense } from "react";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+  InputGroupText,
+  InputGroupTextarea,
+} from "@/components/form/input-group";
+import { Input } from "@/components/form/input";
+import { Bookmark, Search } from "@/components/icons";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { LinkTabs } from "@/components/ui/link-tabs";
+import { Skeleton } from "@/components/ui/skeleton";
+
+export const metadata: Metadata = {
+  title: "UI · Emaki",
+  robots: { index: false },
+};
+
+const variants = ["default", "outline", "ghost", "link"] as const;
+const tones = ["default", "secondary", "destructive"] as const;
+const styles = variants.flatMap((variant) =>
+  tones.map((tone) => ({ variant, tone, label: `${variant}, ${tone}` })),
+);
+const sizes = ["xs", "sm", "default", "lg"] as const;
+const iconSizes = ["icon-xs", "icon-sm", "icon", "icon-lg"] as const;
+const tabs = ["hot", "new", "top"];
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={title} className="flex flex-col gap-5">
+      <h2 id={title} className="text-lg font-bold">
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+function Example({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-2">
+      <h3 className="text-xs text-muted-foreground">{label}</h3>
+      <div className="flex flex-wrap items-center gap-3">{children}</div>
+    </div>
+  );
+}
+
+async function TabsExample({
+  searchParams,
+}: {
+  searchParams?: PageProps<"/ui">["searchParams"];
+}) {
+  const tab = (await searchParams)?.tab ?? "hot";
+  const items = tabs.map((name) => ({
+    label: name,
+    href: `/ui?tab=${name}`,
+    active: name === tab,
+  }));
+  return (
+    <>
+      <Example label="default">
+        <LinkTabs label="Default tabs" tabs={items} scroll={false} />
+      </Example>
+      <Example label="inCard">
+        <div className="rounded-[1.25rem] bg-card p-5">
+          <LinkTabs label="Tabs in a card" tabs={items} scroll={false} inCard />
+        </div>
+      </Example>
+    </>
+  );
+}
+
+const fieldGrid = "grid items-start gap-x-6 gap-y-5 sm:grid-cols-2";
+
+export default function UiPage({ searchParams }: PageProps<"/ui">) {
+  return (
+    <main className="mx-auto flex max-w-[60rem] flex-col gap-12 px-6 py-10">
+      <h1 className="text-2xl font-bold">UI components</h1>
+
+      <Section title="Badge">
+        {styles.map(({ variant, tone, label }) => (
+          <Example key={label} label={label}>
+            <Badge variant={variant} tone={tone}>
+              text
+            </Badge>
+            <Badge variant={variant} tone={tone}>
+              <Bookmark animated={false} />
+              icon
+            </Badge>
+            <Badge asChild variant={variant} tone={tone}>
+              <Link href="/">asChild link</Link>
+            </Badge>
+          </Example>
+        ))}
+      </Section>
+
+      <Section title="Button">
+        {styles.map(({ variant, tone, label }) => (
+          <Example key={label} label={label}>
+            {sizes.map((size) => (
+              <Button
+                key={size}
+                type="button"
+                variant={variant}
+                tone={tone}
+                size={size}
+              >
+                <Bookmark animated={false} />
+                {size}
+              </Button>
+            ))}
+            {iconSizes.map((size) => (
+              <Button
+                key={size}
+                type="button"
+                variant={variant}
+                tone={tone}
+                size={size}
+                aria-label={size}
+                title={size}
+              >
+                <Bookmark animated={false} />
+              </Button>
+            ))}
+            <Button type="button" variant={variant} tone={tone} disabled>
+              disabled
+            </Button>
+          </Example>
+        ))}
+        <Example label="asChild with a link">
+          <Button asChild variant="outline" tone="secondary" size="lg">
+            <Link href="/">Home</Link>
+          </Button>
+        </Example>
+      </Section>
+
+      <Section title="Input">
+        <div className={fieldGrid}>
+          <Example label="default">
+            <Input aria-label="Default" placeholder="Board name" />
+          </Example>
+          <Example label="aria-invalid">
+            <Input aria-label="Invalid" aria-invalid defaultValue="name@" />
+          </Example>
+          <Example label="disabled">
+            <Input aria-label="Disabled" disabled defaultValue="Disabled" />
+          </Example>
+          <Example label="file">
+            <Input aria-label="File" type="file" />
+          </Example>
+        </div>
+      </Section>
+
+      <Section title="InputGroup">
+        <div className={fieldGrid}>
+          <Example label="inline-start">
+            <InputGroup>
+              <InputGroupInput aria-label="Tag" placeholder="Search tags" />
+              <InputGroupAddon>
+                <Search animated={false} />
+              </InputGroupAddon>
+            </InputGroup>
+          </Example>
+          <Example label="inline-end">
+            <InputGroup>
+              <InputGroupInput aria-label="Handle" placeholder="username" />
+              <InputGroupAddon align="inline-end">
+                <InputGroupText>@pixiv.net</InputGroupText>
+              </InputGroupAddon>
+            </InputGroup>
+          </Example>
+          <Example label="block-start">
+            <InputGroup>
+              <InputGroupInput aria-label="Board" placeholder="Landscapes" />
+              <InputGroupAddon align="block-start">
+                <InputGroupText>Board name</InputGroupText>
+              </InputGroupAddon>
+            </InputGroup>
+          </Example>
+          <Example label="block-end">
+            <InputGroup>
+              <InputGroupTextarea aria-label="Note" placeholder="Add a note…" />
+              <InputGroupAddon align="block-end">
+                <InputGroupText>Only you can see this</InputGroupText>
+                <InputGroupButton
+                  variant="default"
+                  tone="default"
+                  size="sm"
+                  className="ml-auto"
+                >
+                  Save
+                </InputGroupButton>
+              </InputGroupAddon>
+            </InputGroup>
+          </Example>
+          <Example label="aria-invalid">
+            <InputGroup>
+              <InputGroupInput
+                aria-label="Invalid tag"
+                aria-invalid
+                defaultValue="one two three"
+              />
+              <InputGroupAddon align="inline-end">
+                <InputGroupText>3/2 tags</InputGroupText>
+              </InputGroupAddon>
+            </InputGroup>
+          </Example>
+          <Example label="disabled">
+            <InputGroup>
+              <InputGroupInput
+                aria-label="Disabled tag"
+                disabled
+                defaultValue="Disabled"
+              />
+              <InputGroupAddon>
+                <Search animated={false} />
+              </InputGroupAddon>
+            </InputGroup>
+          </Example>
+          {styles.map(({ variant, tone, label }) => (
+            <Example key={label} label={`button: ${label}`}>
+              <InputGroup>
+                <InputGroupInput aria-label={label} placeholder="Tag" />
+                <InputGroupAddon align="inline-end">
+                  <InputGroupButton variant={variant} tone={tone}>
+                    Add
+                  </InputGroupButton>
+                </InputGroupAddon>
+              </InputGroup>
+            </Example>
+          ))}
+        </div>
+      </Section>
+
+      <Section title="LinkTabs">
+        <Suspense fallback={<TabsExample />}>
+          <TabsExample searchParams={searchParams} />
+        </Suspense>
+      </Section>
+
+      <Section title="Skeleton">
+        <Example label="image, text">
+          <Skeleton className="h-40 w-30 rounded-2xl" />
+          <Skeleton className="h-4 w-48" />
+        </Example>
+      </Section>
+    </main>
+  );
+}

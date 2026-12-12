@@ -1,23 +1,22 @@
 "use client";
 
-import { Masonry } from "masonic";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Suspense, use } from "react";
 import {
-  type ComponentProps,
-  type ReactElement,
-  use,
-  useSyncExternalStore,
-} from "react";
-import { SearchBox } from "@/components/form/search-box";
-import { Bookmark } from "@/components/icons";
-import { TagChip } from "@/components/ui/chip";
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/form/input-group";
+import { Bookmark, Search } from "@/components/icons";
+import { Badge } from "@/components/ui/badge";
 import { LinkTabs } from "@/components/ui/link-tabs";
-import { RankBadge } from "@/components/ui/rank-badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import type { FeedPage } from "@/services/posts";
+import { Feed, FeedPlaceholder, postGrid } from "./feed";
 import {
   feedPosts,
-  type Post,
   type RankedPost,
   rankedPosts,
   trendingTags,
@@ -26,96 +25,23 @@ import { type HomeView, homeHref, parseHomeView, periods, tabs } from "./view";
 
 const tabLabels = { hot: "Hot", new: "New", top: "Top" };
 const periodLabels = { day: "Day", week: "Week", month: "Month" };
+const tagColors = {
+  general: "text-tag-general",
+  copyright: "text-tag-copyright",
+};
 
 const rankingGrid =
   "grid grid-cols-[repeat(auto-fit,minmax(8.125rem,1fr))] gap-4";
-// Same column rules as the masonry: at least 12.5rem wide, at most 5 columns.
-const postGrid =
-  "grid grid-cols-[repeat(auto-fill,minmax(max(12.5rem,(100%-4rem)/5),1fr))] gap-4 [@media(width<=30rem)]:grid-cols-2 [@media(width<=30rem)]:gap-3";
 
-const phoneQuery = "(width <= 30rem)";
-
-function subscribePhone(onChange: () => void) {
-  const query = matchMedia(phoneQuery);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
-
-const placeholderTiles = (
-  <div className={postGrid}>
-    {Array.from({ length: 10 }, (_, index) => (
-      <div key={index} className="aspect-[3/4] rounded-2xl bg-card" />
-    ))}
-  </div>
-);
-
-type MasonryCell = ReactElement<{ children: ReactElement<{ index: number }> }>;
-
-// masonic renders cells in search-tree order. Sort them so Tab and screen readers follow the feed.
-function MasonryList({
-  children,
-  ...props
-}: Omit<ComponentProps<"div">, "children"> & { children: MasonryCell[] }) {
-  return (
-    <div {...props}>
-      {children.toSorted(
-        (a, b) => a.props.children.props.index - b.props.children.props.index,
-      )}
-    </div>
-  );
-}
-
-// Outside HomeContent: masonic remounts every card if `render` changes identity.
-function PostCard({ data: post }: { data: Post }) {
-  const title = `${post.copyright} artwork by ${post.artist}`;
-  return (
-    <article>
-      <div className="group relative">
-        <a
-          href={`https://danbooru.donmai.us/posts/${post.id}`}
-          className="block rounded-2xl"
-        >
-          {/* unoptimized: SPEC says not to re-host images */}
-          <Image
-            src={post.imageUrl}
-            alt={title}
-            width={post.width}
-            height={post.height}
-            unoptimized
-            className="h-auto w-full rounded-2xl bg-card"
-          />
-        </a>
-        {/* Touch screens have no hover, so the button would be an invisible tap target. */}
-        <button
-          type="button"
-          aria-label={`Save ${title}`}
-          className="absolute top-2.5 right-2.5 h-8.5 cursor-pointer rounded-full bg-primary px-3.5 font-medium text-primary-foreground opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 active:brightness-90 [@media(hover:none)]:hidden"
-        >
-          Save
-        </button>
-      </div>
-      <div className="truncate px-1 pt-2 text-xs text-muted-foreground">
-        {post.artist}
-      </div>
-    </article>
-  );
-}
-
-/** Without `searchParams` it shows the loading state, for the Suspense fallback. */
+/** Without props it shows the loading state, for the Suspense fallback. */
 export function HomeContent({
   searchParams,
-}: Partial<Pick<PageProps<"/">, "searchParams">>) {
+  firstPage,
+}: Partial<Pick<PageProps<"/">, "searchParams">> & {
+  firstPage?: Promise<FeedPage | null>;
+}) {
   const router = useRouter();
   const view = searchParams && parseHomeView(use(searchParams));
-  // null on the server: masonic needs the window size, so it only renders after hydration.
-  const isPhone = useSyncExternalStore(
-    subscribePhone,
-    () => matchMedia(phoneQuery).matches,
-    () => null,
-  );
-
-  const posts =
-    view?.tab === "new" ? feedPosts.toSorted((a, b) => b.id - a.id) : feedPosts;
 
   const periodTabs = (view: HomeView, inCard = false) => (
     <LinkTabs
@@ -147,9 +73,12 @@ export function HomeContent({
           loading={index < 6 ? "eager" : "lazy"}
           className="rounded-2xl bg-accent object-cover object-top"
         />
-        <div className="absolute top-2.5 left-2.5">
-          <RankBadge rank={index + 1} />
-        </div>
+        <Badge
+          tone={index === 0 ? "default" : "secondary"}
+          className="absolute top-2.5 left-2.5 size-8 rounded-full text-[0.6875rem] font-bold"
+        >
+          #{index + 1}
+        </Badge>
       </div>
       <div className="truncate pt-2 font-medium">{post.copyright}</div>
       <div className="truncate text-xs text-muted-foreground">
@@ -168,10 +97,8 @@ export function HomeContent({
           </Link>
         </h1>
         {/* Phones: the search box takes its own row under the logo and Boards. */}
-        <SearchBox
-          label="Search by tag"
-          placeholder="Search tags, artists…"
-          name="q"
+        <form
+          role="search"
           className="max-w-[40rem] flex-1 max-sm:order-last max-sm:max-w-none max-sm:basis-full"
           onSubmit={(event) => {
             event.preventDefault();
@@ -180,7 +107,20 @@ export function HomeContent({
             ).trim();
             if (query) router.push(`/t/${encodeURIComponent(query)}`);
           }}
-        />
+        >
+          <InputGroup className="h-11">
+            <InputGroupInput
+              type="search"
+              name="q"
+              aria-label="Search by tag"
+              placeholder="Search tags, artists…"
+              className="h-full"
+            />
+            <InputGroupAddon>
+              <Search className="size-4.5" />
+            </InputGroupAddon>
+          </InputGroup>
+        </form>
         <Link
           href="/boards"
           className="ml-auto flex h-11 items-center gap-2 rounded-full border border-border bg-card px-4.5 font-medium hover:bg-accent active:opacity-70"
@@ -196,32 +136,37 @@ export function HomeContent({
       >
         <span className="mr-1 text-muted-foreground">Trending</span>
         {trendingTags.map((tag) => (
-          <TagChip key={tag.name} name={tag.name} category={tag.category} />
+          <Badge
+            key={tag.name}
+            asChild
+            tone="secondary"
+            className={`h-8 rounded-full px-3 text-sm ${tagColors[tag.category]}`}
+          >
+            <Link href={`/t/${encodeURIComponent(tag.name)}`}>#{tag.name}</Link>
+          </Badge>
         ))}
       </nav>
 
       {/* Same layout as the default Hot view. */}
       {!view && (
-        <div
-          role="status"
-          aria-label="Loading posts"
-          className="animate-pulse motion-reduce:animate-none"
-        >
+        <div role="status" aria-label="Loading posts">
           <div className="mb-7 rounded-[1.25rem] bg-card p-5">
             <div className="mb-4 h-10" />
             <div className={rankingGrid}>
               {Array.from({ length: 6 }, (_, index) => (
                 <div key={index}>
-                  <div className="aspect-square rounded-2xl bg-accent" />
+                  <Skeleton className="aspect-square rounded-2xl" />
                   <div className="h-[2.4375rem]" />
                 </div>
               ))}
             </div>
           </div>
           <div className="py-3">
-            <div className="h-12 w-52 rounded-full bg-accent dark:bg-muted" />
+            <Skeleton className="h-12 w-52 rounded-full dark:bg-muted" />
           </div>
-          <div className="pt-2">{placeholderTiles}</div>
+          <div className="pt-2">
+            <FeedPlaceholder />
+          </div>
         </div>
       )}
 
@@ -269,28 +214,13 @@ export function HomeContent({
               <div className={postGrid}>
                 {[...rankedPosts, ...feedPosts].map(rankCard)}
               </div>
-            ) : isPhone === null ? (
-              <div
-                aria-hidden
-                className="animate-pulse motion-reduce:animate-none"
-              >
-                {placeholderTiles}
-              </div>
             ) : (
-              // key: masonic caches positions by index, so each tab needs its own grid.
-              <Masonry
-                key={view.tab}
-                items={posts}
-                itemKey={(post) => post.id}
-                as={MasonryList}
-                render={PostCard}
-                columnWidth={200}
-                maxColumnCount={5}
-                columnCount={isPhone ? 2 : undefined}
-                columnGutter={isPhone ? 12 : 16}
-                role="list"
-                tabIndex={-1}
-              />
+              firstPage && (
+                // key: masonic caches positions by index, so each tab needs its own grid.
+                <Suspense key={view.tab} fallback={<FeedPlaceholder />}>
+                  <Feed tab={view.tab} firstPage={firstPage} />
+                </Suspense>
+              )
             )}
           </div>
         </main>

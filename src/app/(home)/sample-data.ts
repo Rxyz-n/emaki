@@ -1,13 +1,9 @@
-// Sample posts copied from prototype/home-sakura.html. Replace with Danbooru data.
+// Sample data for trending tags and Top, copied from prototype/home-sakura.html. Replace with Danbooru data.
+import type { Post } from "@/services/posts";
 
-export type RankedPost = {
-  id: number;
-  imageUrl: string;
-  copyright: string;
-  artist: string;
-};
+type SamplePost = Omit<Post, "previewUrl">;
 
-export type Post = RankedPost & { width: number; height: number };
+export type RankedPost = Omit<SamplePost, "width" | "height">;
 
 export type TrendingTag = { name: string; category: "general" | "copyright" };
 
@@ -67,7 +63,7 @@ export const rankedPosts: RankedPost[] = [
   },
 ];
 
-export const feedPosts: Post[] = [
+export const feedPosts: SamplePost[] = [
   {
     id: 12746061,
     imageUrl:
