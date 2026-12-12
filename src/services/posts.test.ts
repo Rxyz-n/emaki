@@ -36,6 +36,7 @@ function requestedParams() {
 
 beforeEach(() => vi.stubGlobal("fetch", fetchMock));
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   fetchMock.mockReset();
 });
@@ -54,6 +55,21 @@ describe("getFeedPage", () => {
     expect(requestedParams().get("tags")).toBe("rating:g");
     expect(requestedParams().get("page")).toBe("b123");
   });
+
+  it.each([
+    ["top-day", "order:score date:2026-12-11 rating:g"],
+    ["top-week", "order:score date:2026-12-05..2026-12-11 rating:g"],
+    ["top-month", "order:score date:2026-11-12..2026-12-11 rating:g"],
+  ] as const)(
+    "asks for the best posts of full days on %s",
+    async (tab, tags) => {
+      vi.useFakeTimers({ now: new Date("2026-12-12T13:00:00Z") });
+      fetchMock.mockResolvedValue(Response.json([apiPost(9)]));
+      const { nextPage } = await getFeedPage(tab, null, safe);
+      expect(requestedParams().get("tags")).toBe(tags);
+      expect(nextPage).toBe("2");
+    },
+  );
 
   it.each([
     ["all", "all", "order:rank"],
@@ -157,7 +173,6 @@ describe("getFeedPage", () => {
 
 describe("getDailyRanking", () => {
   beforeEach(() => vi.useFakeTimers());
-  afterEach(() => vi.useRealTimers());
 
   it("asks for the 10 best posts of the last full day", async () => {
     vi.setSystemTime("2026-12-12T13:00:00Z");
@@ -191,6 +206,7 @@ describe("getDailyRanking", () => {
 describe("isFeedPageParam", () => {
   it("accepts each tab's own format only", () => {
     expect(isFeedPageParam("hot", "2")).toBe(true);
+    expect(isFeedPageParam("top-week", "2")).toBe(true);
     expect(isFeedPageParam("new", "b123")).toBe(true);
     expect(isFeedPageParam("hot", "b123")).toBe(false);
     expect(isFeedPageParam("new", "2")).toBe(false);

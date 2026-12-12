@@ -1,10 +1,27 @@
 "use client";
 
+import Link from "next/link";
 import { useId, useState } from "react";
+
+const trackClass = "grid auto-cols-fr grid-flow-col rounded-full bg-accent p-1";
+const segmentClass =
+  "relative row-start-1 flex items-center justify-center rounded-full font-medium text-muted-foreground transition-[color,opacity] duration-250 ease-[ease] hover:text-foreground active:opacity-70";
+
+/** The background of the selected segment. It slides when `index` changes. */
+function Thumb({ index }: { index: number }) {
+  return (
+    // As wide as one segment, so 100% moves it by exactly one.
+    <div
+      aria-hidden
+      style={{ translate: `${index * 100}%` }}
+      className="col-start-1 row-start-1 rounded-full bg-background shadow-sm transition-[translate] duration-250 ease-[cubic-bezier(0.77,0,0.175,1)] motion-reduce:transition-none dark:bg-accent dark:shadow-none"
+    />
+  );
+}
 
 /**
  * Pick one of a few short choices, for use on a `card` or `popover` surface. All segments get the same width.
- * To switch pages use `LinkTabs` instead.
+ * To switch pages use `SegmentedLinks` instead.
  */
 export function SegmentedControl<Value extends string>({
   label,
@@ -31,18 +48,13 @@ export function SegmentedControl<Value extends string>({
       <span id={id} className="min-w-14 text-muted-foreground">
         {label}
       </span>
-      <div className="grid flex-1 auto-cols-fr grid-flow-col rounded-full bg-accent p-1 dark:bg-background">
-        {/* As wide as one segment, so 100% moves it by exactly one. */}
-        <div
-          aria-hidden
-          style={{ translate: `${selected * 100}%` }}
-          className="col-start-1 row-start-1 rounded-full bg-background shadow-sm transition-[translate] duration-250 ease-[cubic-bezier(0.77,0,0.175,1)] motion-reduce:transition-none dark:bg-accent dark:shadow-none"
-        />
+      <div className={`${trackClass} flex-1 dark:bg-background`}>
+        <Thumb index={selected} />
         {options.map((option, index) => (
           <label
             key={option.value}
             style={{ gridColumnStart: index + 1 }}
-            className="relative row-start-1 flex h-8 cursor-pointer items-center justify-center rounded-full px-3 font-medium text-muted-foreground transition-[color,opacity] duration-250 ease-[ease] hover:text-foreground active:opacity-70 has-checked:text-sakura-text has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-disabled:pointer-events-none has-disabled:opacity-50"
+            className={`${segmentClass} h-8 cursor-pointer px-3 has-checked:text-sakura-text has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-disabled:pointer-events-none has-disabled:opacity-50`}
           >
             <input
               type="radio"
@@ -61,5 +73,38 @@ export function SegmentedControl<Value extends string>({
         ))}
       </div>
     </div>
+  );
+}
+
+/** Looks like `SegmentedControl`, but the choice lives in the URL. For use on the page background. */
+export function SegmentedLinks({
+  label,
+  links,
+  scroll,
+}: {
+  label: string;
+  links: { label: string; href: string; active: boolean }[];
+  scroll?: boolean;
+}) {
+  return (
+    <nav
+      aria-label={label}
+      className={`${trackClass} inset-ring inset-ring-border dark:bg-muted`}
+    >
+      <Thumb index={links.findIndex((link) => link.active)} />
+      {links.map((link, index) => (
+        <Link
+          key={link.label}
+          href={link.href}
+          scroll={scroll}
+          prefetch
+          aria-current={link.active ? "page" : undefined}
+          style={{ gridColumnStart: index + 1 }}
+          className={`${segmentClass} h-10 px-5 aria-[current=page]:text-sakura-text`}
+        >
+          {link.label}
+        </Link>
+      ))}
+    </nav>
   );
 }

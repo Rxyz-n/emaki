@@ -38,6 +38,17 @@ describe("GET /api/posts", () => {
     });
   });
 
+  it("accepts each Top period", async () => {
+    vi.mocked(getFeedPage).mockResolvedValue({ posts: [], nextPage: null });
+    for (const tab of ["top-day", "top-week", "top-month"]) {
+      expect((await get(`?tab=${tab}&page=2`)).status).toBe(200);
+      expect(getFeedPage).toHaveBeenLastCalledWith(tab, "2", {
+        rating: "safe",
+        type: "all",
+      });
+    }
+  });
+
   it("stays on safe posts when the rating is unknown", async () => {
     vi.mocked(getFeedPage).mockResolvedValue({ posts: [], nextPage: null });
     await get("?tab=new&rating=x&type=x");

@@ -118,3 +118,55 @@
     visibility: visible;
   }
 }
+
+/*
+ * Fades the left and right edges of a horizontal scroller, each only while there is more content on that side.
+ * Browsers without scroll-driven animations show no fade.
+ */
+@property --fade-left {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --fade-right {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0;
+}
+@keyframes fade-left {
+  to {
+    --fade-left: 2rem;
+  }
+}
+@keyframes fade-right {
+  from {
+    --fade-right: 2rem;
+  }
+}
+@utility scroll-fade-x {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    white var(--fade-left) calc(100% - var(--fade-right)),
+    transparent
+  );
+  /* Without a scroll timeline these would play once on load. 1s only means "not 0": the scroll position sets the progress. */
+  @supports (animation-timeline: scroll()) {
+    animation:
+      fade-left 1s linear both,
+      fade-right 1s linear both;
+    animation-timeline: scroll(self x);
+    animation-range:
+      0 2rem,
+      calc(100% - 2rem) 100%;
+  }
+}
+
+/* Changing the theme: the new one grows over the old one (see theme-switcher.tsx) instead of the browser's cross-fade. */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+}

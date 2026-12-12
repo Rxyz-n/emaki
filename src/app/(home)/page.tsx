@@ -2,11 +2,17 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 
-import { parsePostType, parseRating, type PostFilter } from "@/lib/post-filter";
+import {
+  parseFeedLayout,
+  parsePostType,
+  parseRating,
+  type FeedLayout,
+  type PostFilter,
+} from "@/lib/advanced-config";
 import { getFeedPage } from "@/services/posts";
 
 import { HomeContent } from "./home-content";
-import { parseHomeView } from "./view";
+import { feedTab, parseHomeView } from "./view";
 
 export const metadata: Metadata = { title: "Emaki" };
 
@@ -18,12 +24,15 @@ async function getFilter(): Promise<PostFilter> {
   };
 }
 
+async function getLayout(): Promise<FeedLayout> {
+  return parseFeedLayout((await cookies()).get("layout")?.value);
+}
+
 async function getFirstPage(
   searchParams: PageProps<"/">["searchParams"],
   filter: Promise<PostFilter>,
 ) {
-  const { tab } = parseHomeView(await searchParams);
-  if (tab === "top") return null;
+  const tab = feedTab(parseHomeView(await searchParams));
   try {
     return await getFeedPage(tab, null, await filter);
   } catch (error) {
@@ -41,6 +50,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
         <HomeContent
           searchParams={searchParams}
           filter={filter}
+          layout={getLayout()}
           firstPage={getFirstPage(searchParams, filter)}
         />
       </Suspense>

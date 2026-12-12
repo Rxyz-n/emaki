@@ -2,11 +2,18 @@ import "server-only";
 
 import { cacheLife } from "next/cache";
 
-import type { PostFilter, Rating } from "@/lib/post-filter";
+import type { PostFilter, Rating } from "@/lib/advanced-config";
 
-import { api } from "./api";
+import { api, lastFullDay } from "./api";
 
-export type FeedTab = "hot" | "new";
+export const feedTabs = [
+  "hot",
+  "new",
+  "top-day",
+  "top-week",
+  "top-month",
+] as const;
+export type FeedTab = (typeof feedTabs)[number];
 
 export type Post = {
   id: number;
@@ -37,7 +44,22 @@ type ApiPost = {
   };
 };
 
-const feedTags = { hot: "order:rank", new: "" };
+/** `days` full days, ending yesterday. Danbooru includes both ends of a range. */
+function topTags(days: number) {
+  const lastDay = lastFullDay();
+  if (days === 1) return `order:score date:${lastDay}`;
+  const firstDay = new Date(lastDay);
+  firstDay.setUTCDate(firstDay.getUTCDate() - days + 1);
+  return `order:score date:${firstDay.toISOString().slice(0, 10)}..${lastDay}`;
+}
+
+const feedTags: Record<FeedTab, () => string> = {
+  hot: () => "order:rank",
+  new: () => "",
+  "top-day": () => topTags(1),
+  "top-week": () => topTags(7),
+  "top-month": () => topTags(30),
+};
 
 // "Sensitive" posts (rating:s) are only in All: too much for Safe, too little for NSFW.
 const ratingTags = { all: "", safe: "rating:g", nsfw: "rating:q,e" };
@@ -49,11 +71,12 @@ const typeTags = {
   video: "filetype:mp4,webm",
 };
 
-// Danbooru drops the rank order when given a `b<id>` cursor, so Hot uses page numbers.
-const pageFormats = { hot: /^[1-9]\d{0,2}$/, new: /^b\d{1,10}$/ };
+// Danbooru drops `order:` when given a `b<id>` cursor, so only New can use one.
+const pageNumber = /^[1-9]\d{0,2}$/;
+const idCursor = /^b\d{1,10}$/;
 
 export function isFeedPageParam(tab: FeedTab, page: string) {
-  return pageFormats[tab].test(page);
+  return (tab === "new" ? idCursor : pageNumber).test(page);
 }
 
 function toPost(post: ApiPost): Post[] {
@@ -86,7 +109,7 @@ export async function getFeedPage(
   "use cache";
   cacheLife("minutes");
 
-  const tags = [feedTags[tab], ratingTags[rating], typeTags[type]]
+  const tags = [feedTags[tab](), ratingTags[rating], typeTags[type]]
     .filter(Boolean)
     .join(" ");
   const params = new URLSearchParams({ tags, limit: "40" });
@@ -94,22 +117,17 @@ export async function getFeedPage(
   const posts = await api<ApiPost[]>("/posts.json", params);
 
   const last = posts.at(-1);
-  const nextPage = tab === "hot" ? `${Number(page ?? 1) + 1}` : `b${last?.id}`;
+  const nextPage = tab === "new" ? `b${last?.id}` : `${Number(page ?? 1) + 1}`;
   return { posts: posts.flatMap(toPost), nextPage: last ? nextPage : null };
 }
 
-/** The 10 best posts of the last full day. The current day starts out empty. */
+/** The 10 best posts of the last full day. */
 export async function getDailyRanking(rating: Rating): Promise<Post[]> {
   "use cache";
   cacheLife("hours");
 
-  // Danbooru's days follow New York time. en-CA formats dates as YYYY-MM-DD.
-  const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
-  const date = yesterday.toLocaleDateString("en-CA", {
-    timeZone: "America/New_York",
-  });
   const params = new URLSearchParams({
-    tags: ["order:score", ratingTags[rating], `date:${date}`]
+    tags: ["order:score", ratingTags[rating], `date:${lastFullDay()}`]
       .filter(Boolean)
       .join(" "),
     limit: "10",

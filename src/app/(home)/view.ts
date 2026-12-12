@@ -1,3 +1,5 @@
+import type { FeedTab } from "@/services/posts";
+
 export const tabs = ["hot", "new", "top"] as const;
 export const periods = ["day", "week", "month"] as const;
 
@@ -13,6 +15,11 @@ export function parseHomeView(params: SearchParams): HomeView {
     tab: tabs.find((tab) => tab === params.tab) ?? "hot",
     period: periods.find((period) => period === params.period) ?? "day",
   };
+}
+
+/** The list of posts to load: Top has one per period. */
+export function feedTab({ tab, period }: HomeView): FeedTab {
+  return tab === "top" ? `top-${period}` : tab;
 }
 
 /** Leaves the defaults out, so the default view is plain `/`. */

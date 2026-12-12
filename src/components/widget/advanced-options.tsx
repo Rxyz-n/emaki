@@ -1,8 +1,10 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { startTransition } from "react";
 
-import { savePostType, saveRating } from "@/app/(home)/actions";
+import { saveFeedLayout, savePostType, saveRating } from "@/app/(home)/actions";
+import { homeHref, type HomeView } from "@/app/(home)/view";
 import { Filter } from "@/components/icons";
 import {
   Popover,
@@ -12,11 +14,19 @@ import {
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { SegmentedControl } from "@/components/widget/segmented-control";
-import type { PostFilter } from "@/lib/post-filter";
+import type { FeedLayout, PostFilter } from "@/lib/advanced-config";
 
-/** What the feed contains (rating, type), then how it is shown (layout, loading). */
-export function AdvancedOptions({ rating, type }: PostFilter) {
-  const filtered = rating !== "safe" || type !== "all";
+/** What the feed contains (period, rating, type), then how it is shown (layout, loading). */
+export function AdvancedOptions({
+  rating,
+  type,
+  layout,
+  view,
+}: PostFilter & { layout: FeedLayout; view: HomeView }) {
+  const router = useRouter();
+  const isTop = view.tab === "top";
+  const filtered =
+    rating !== "safe" || type !== "all" || (isTop && view.period !== "day");
 
   return (
     <Popover>
@@ -43,6 +53,24 @@ export function AdvancedOptions({ rating, type }: PostFilter) {
         aria-label="Advanced options"
         className="flex w-80 flex-col gap-3"
       >
+        {isTop && (
+          <>
+            <SegmentedControl
+              label="Period"
+              defaultValue={view.period}
+              // Not push: Back could then change the period while this popover is open.
+              onValueChange={(period) =>
+                router.replace(homeHref({ ...view, period }))
+              }
+              options={[
+                { value: "day", label: "Day" },
+                { value: "week", label: "Week" },
+                { value: "month", label: "Month" },
+              ]}
+            />
+            <Separator />
+          </>
+        )}
         <SegmentedControl
           label="Rating"
           defaultValue={rating}
@@ -64,15 +92,18 @@ export function AdvancedOptions({ rating, type }: PostFilter) {
           ]}
         />
         <Separator />
-        {/* TODO: build the disabled options, and save each of these two in a cookie too. */}
         <SegmentedControl
           label="Layout"
-          defaultValue="masonry"
+          defaultValue={layout}
+          onValueChange={(layout) =>
+            startTransition(() => saveFeedLayout(layout))
+          }
           options={[
             { value: "masonry", label: "Masonry" },
-            { value: "grid", label: "Grid", disabled: true },
+            { value: "grid", label: "Grid" },
           ]}
         />
+        {/* TODO: build Pages, and save this choice in a cookie too. */}
         <SegmentedControl
           label="Loading"
           defaultValue="infinite"

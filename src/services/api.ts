@@ -15,3 +15,12 @@ export async function api<T>(
   }
   return response.json();
 }
+
+/** Yesterday as YYYY-MM-DD. The current day starts out empty. */
+export function lastFullDay(): string {
+  // Danbooru's days follow New York time. en-CA formats dates as YYYY-MM-DD.
+  const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  return yesterday.toLocaleDateString("en-CA", {
+    timeZone: "America/New_York",
+  });
+}

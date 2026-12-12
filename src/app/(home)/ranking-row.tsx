@@ -27,7 +27,7 @@ export function RankingRow({
         orientation="horizontal"
         dragToScroll
         viewportRef={viewportRef}
-        className="-mx-5 -mt-1 -mb-4"
+        className="-mx-5 -mt-1 -mb-4 *:data-[slot=scroll-area-viewport]:scroll-fade-x"
         scrollbarClassName="px-5"
       >
         {children}

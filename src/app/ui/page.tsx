@@ -19,11 +19,13 @@ import {
 } from "@/components/overlay/popover";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { LinkTabs } from "@/components/ui/link-tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SegmentedControl } from "@/components/widget/segmented-control";
+import {
+  SegmentedControl,
+  SegmentedLinks,
+} from "@/components/widget/segmented-control";
 
 export const metadata: Metadata = {
   title: "UI · Emaki",
@@ -71,16 +73,9 @@ async function TabsExample({
     active: name === tab,
   }));
   return (
-    <>
-      <Example label="default">
-        <LinkTabs label="Default tabs" tabs={items} scroll={false} />
-      </Example>
-      <Example label="inCard">
-        <div className="rounded-[1.25rem] bg-card p-5">
-          <LinkTabs label="Tabs in a card" tabs={items} scroll={false} inCard />
-        </div>
-      </Example>
-    </>
+    <Example label="default">
+      <SegmentedLinks label="Example tabs" links={items} scroll={false} />
+    </Example>
   );
 }
 
@@ -246,12 +241,6 @@ export default function UiPage({ searchParams }: PageProps<"/ui">) {
         </div>
       </Section>
 
-      <Section title="LinkTabs">
-        <Suspense fallback={<TabsExample />}>
-          <TabsExample searchParams={searchParams} />
-        </Suspense>
-      </Section>
-
       <Section title="Popover">
         <Example label="side">
           {(["bottom", "top", "left", "right"] as const).map((side) => (
@@ -339,6 +328,12 @@ export default function UiPage({ searchParams }: PageProps<"/ui">) {
             />
           </div>
         </div>
+      </Section>
+
+      <Section title="SegmentedLinks">
+        <Suspense fallback={<TabsExample />}>
+          <TabsExample searchParams={searchParams} />
+        </Suspense>
       </Section>
 
       <Section title="Separator">

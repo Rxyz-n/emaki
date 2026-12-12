@@ -6,6 +6,8 @@ export {
   ChevronLeft,
   ChevronRight,
   Filter,
+  Moon,
   Play,
   Search,
+  Sun,
 } from "pulsoicon-react";

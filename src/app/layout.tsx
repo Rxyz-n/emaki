@@ -4,6 +4,7 @@ import { Be_Vietnam_Pro, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
 import { Header } from "@/layout/header";
+import { themeScript } from "@/lib/theme";
 import { QueryClientProvider } from "@/providers/query-client-provider";
 
 const beVietnamPro = Be_Vietnam_Pro({
@@ -28,7 +29,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       className={`${beVietnamPro.variable} ${jetBrainsMono.variable} dark antialiased`}
+      // `themeScript` can remove `dark` before React starts.
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body>
         <QueryClientProvider>
           <Header />

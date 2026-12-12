@@ -1,9 +1,13 @@
+// The choices in the Advanced popover. Each one is saved in its own cookie.
+
 export const ratings = ["all", "safe", "nsfw"] as const;
 export const postTypes = ["all", "image", "video"] as const;
+export const feedLayouts = ["masonry", "grid"] as const;
 
 export type Rating = (typeof ratings)[number];
 export type PostType = (typeof postTypes)[number];
 export type PostFilter = { rating: Rating; type: PostType };
+export type FeedLayout = (typeof feedLayouts)[number];
 
 /** Unknown or missing values fall back to Safe. */
 export function parseRating(value: unknown): Rating {
@@ -13,4 +17,9 @@ export function parseRating(value: unknown): Rating {
 /** Unknown or missing values fall back to All. */
 export function parsePostType(value: unknown): PostType {
   return postTypes.find((type) => type === value) ?? "all";
+}
+
+/** Unknown or missing values fall back to Masonry. */
+export function parseFeedLayout(value: unknown): FeedLayout {
+  return feedLayouts.find((layout) => layout === value) ?? "masonry";
 }

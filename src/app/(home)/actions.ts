@@ -3,11 +3,13 @@
 import { cookies } from "next/headers";
 
 import {
+  parseFeedLayout,
   parsePostType,
   parseRating,
+  type FeedLayout,
   type PostType,
   type Rating,
-} from "@/lib/post-filter";
+} from "@/lib/advanced-config";
 
 // Each choice has its own cookie, so two quick changes cannot overwrite each other.
 async function saveCookie(name: string, value: string) {
@@ -26,4 +28,8 @@ export async function saveRating(rating: Rating) {
 
 export async function savePostType(type: PostType) {
   await saveCookie("type", parsePostType(type));
+}
+
+export async function saveFeedLayout(layout: FeedLayout) {
+  await saveCookie("layout", parseFeedLayout(layout));
 }

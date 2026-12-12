@@ -1,0 +1,74 @@
+import Link from "next/link";
+import { Suspense } from "react";
+
+import { Badge } from "@/components/ui/badge";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Skeleton } from "@/components/ui/skeleton";
+import { getTrendingTags } from "@/services/tags";
+
+const rowClass = "flex gap-2 p-1";
+const tagColors = {
+  copyright: "text-tag-copyright",
+  character: "text-tag-character",
+};
+
+function TrendingTagsPlaceholder() {
+  return (
+    <div role="status" aria-label="Loading trending tags" className={rowClass}>
+      {Array.from({ length: 20 }, (_, index) => (
+        <Skeleton key={index} className="h-8 w-28 shrink-0 rounded-full" />
+      ))}
+    </div>
+  );
+}
+
+async function TrendingTagsList() {
+  const tags = await getTrendingTags().catch((error) => {
+    console.error(error);
+    return null;
+  });
+
+  if (!tags) {
+    return (
+      <p role="alert" className="px-1 py-3 text-muted-foreground">
+        Couldn&rsquo;t load trending tags.
+      </p>
+    );
+  }
+
+  return (
+    <div className={rowClass}>
+      {tags.map((tag) => (
+        // The scroll margin keeps a focused tag clear of the faded edges.
+        <Badge
+          key={tag.name}
+          asChild
+          tone="secondary"
+          className={`h-8 scroll-mx-8 rounded-full px-3 text-sm ${tagColors[tag.category]}`}
+        >
+          <Link href={`/t/${encodeURIComponent(tag.name)}`}>#{tag.name}</Link>
+        </Badge>
+      ))}
+    </div>
+  );
+}
+
+/** The most searched tags on Danbooru, in one row that scrolls. */
+export function TrendingTags() {
+  return (
+    <nav aria-label="Trending tags" className="flex items-center gap-2 pb-8">
+      <span className="mr-1 text-muted-foreground">Trending:</span>
+      {/* The padding inside leaves room for focus outlines. */}
+      <ScrollArea
+        orientation="horizontal"
+        dragToScroll
+        className="-m-1 min-w-0 flex-1 *:data-[slot=scroll-area-viewport]:scroll-fade-x"
+        scrollbarClassName="hidden"
+      >
+        <Suspense fallback={<TrendingTagsPlaceholder />}>
+          <TrendingTagsList />
+        </Suspense>
+      </ScrollArea>
+    </nav>
+  );
+}

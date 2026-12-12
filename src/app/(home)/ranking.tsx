@@ -5,14 +5,15 @@ import { Suspense } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MediaBadge } from "@/components/widget/media-badge";
-import type { Rating } from "@/lib/post-filter";
+import type { Rating } from "@/lib/advanced-config";
 import { getDailyRanking } from "@/services/posts";
 
 import { RankingRow } from "./ranking-row";
 import { homeHref } from "./view";
 
 const rowClass = "flex gap-4 px-5 pt-1 pb-4";
-const cardClass = "w-50 shrink-0 scroll-mx-5";
+// The scroll margin keeps a focused card clear of the faded edges.
+const cardClass = "w-50 shrink-0 scroll-mx-8";
 
 function RankingPlaceholder() {
   return (
@@ -37,7 +38,7 @@ async function RankingList({ rating }: { rating: Rating }) {
   if (!posts) {
     return (
       <p role="alert" className="px-5 pt-1 pb-4 text-muted-foreground">
-        Couldn&rsquo;t load the ranking from Danbooru.
+        Couldn&rsquo;t load the ranking.
       </p>
     );
   }

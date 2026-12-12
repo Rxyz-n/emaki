@@ -8,7 +8,6 @@ import {
   cloneElement,
   createContext,
   use,
-  useSyncExternalStore,
   type ComponentProps,
   type CSSProperties,
   type ReactElement,
@@ -16,22 +15,21 @@ import {
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { MediaBadge } from "@/components/widget/media-badge";
-import type { PostFilter } from "@/lib/post-filter";
+import { useMediaQuery } from "@/hooks/use-media-query";
+import type { FeedLayout, PostFilter } from "@/lib/advanced-config";
 import type { FeedPage, FeedTab, Post } from "@/services/posts";
 
-const phoneQuery = "(width <= 30rem)";
+const gridClass =
+  "grid grid-cols-[repeat(auto-fill,minmax(max(12.5rem,(100%-4rem)/5),1fr))] gap-4 [@media(width<=30rem)]:grid-cols-2 [@media(width<=30rem)]:gap-3";
 
-function subscribePhone(onChange: () => void) {
-  const query = matchMedia(phoneQuery);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
-
-export function FeedPlaceholder() {
+export function FeedPlaceholder({ layout }: { layout: FeedLayout }) {
   return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(max(12.5rem,(100%-4rem)/5),1fr))] gap-4 [@media(width<=30rem)]:grid-cols-2 [@media(width<=30rem)]:gap-3">
+    <div className={gridClass}>
       {Array.from({ length: 10 }, (_, index) => (
-        <Skeleton key={index} className="aspect-[3/4] rounded-2xl" />
+        <Skeleton
+          key={index}
+          className={`rounded-2xl ${layout === "grid" ? "aspect-square" : "aspect-[3/4]"}`}
+        />
       ))}
     </div>
   );
@@ -86,7 +84,15 @@ function MasonryList({
 }
 
 // Outside Feed: masonic remounts every card if `render` changes identity.
-function PostCard({ data: post, index }: { data: Post; index: number }) {
+function PostCard({
+  data: post,
+  index,
+  square = false,
+}: {
+  data: Post;
+  index: number;
+  square?: boolean;
+}) {
   const title = `${post.copyright} artwork by ${post.artist}`.trim();
   return (
     <article>
@@ -106,7 +112,7 @@ function PostCard({ data: post, index }: { data: Post; index: number }) {
             loading={index < 15 ? "eager" : "lazy"}
             // The small preview shows until the full image covers it.
             style={{ backgroundImage: `url("${post.previewUrl}")` }}
-            className="h-auto w-full bg-card bg-cover transition-[scale] duration-250 ease-[cubic-bezier(0.23,1,0.32,1)] motion-safe:group-hover:scale-105"
+            className={`h-auto w-full bg-card bg-cover transition-[scale] duration-250 ease-[cubic-bezier(0.23,1,0.32,1)] motion-safe:group-hover:scale-105 ${square ? "aspect-square bg-top object-cover object-top" : ""}`}
           />
           <MediaBadge isVideo={post.isVideo} duration={post.duration} />
         </Link>
@@ -126,6 +132,48 @@ function PostCard({ data: post, index }: { data: Post; index: number }) {
   );
 }
 
+/** Square cards in even rows, in reading order. */
+function PostGrid({
+  posts,
+  loadingMore,
+  onNearEnd,
+}: {
+  posts: Post[];
+  loadingMore: boolean;
+  onNearEnd: () => void;
+}) {
+  return (
+    <>
+      <ul className={gridClass}>
+        {posts.map((post, index) => (
+          // min-w-0: a long artist name must not widen its column.
+          <li key={post.id} className="min-w-0">
+            <PostCard data={post} index={index} square />
+          </li>
+        ))}
+        {loadingMore &&
+          Array.from({ length: 10 }, (_, index) => (
+            <li key={index} aria-hidden>
+              <Skeleton className="aspect-square rounded-2xl" />
+            </li>
+          ))}
+      </ul>
+      <div
+        // Observes again after each render, so it also reports an end that is still near after a page loads.
+        ref={(end) => {
+          if (!end) return;
+          const observer = new IntersectionObserver(
+            ([entry]) => entry.isIntersecting && onNearEnd(),
+            { rootMargin: "0px 0px 200%" },
+          );
+          observer.observe(end);
+          return () => observer.disconnect();
+        }}
+      />
+    </>
+  );
+}
+
 async function fetchFeedPage(
   tab: FeedTab,
   page: string | null,
@@ -138,7 +186,7 @@ async function fetchFeedPage(
   return response.json();
 }
 
-// The Hot ranking moves between requests, so a post can come back on a later page.
+// Hot and Top move between requests, so a post can come back on a later page.
 function uniquePosts({ pages }: { pages: FeedPage[] }): Post[] {
   const posts = pages.flatMap((page) => page.posts);
   return [...new Map(posts.map((post) => [post.id, post])).values()];
@@ -166,18 +214,16 @@ export function Feed({
   tab,
   rating,
   type,
+  layout,
   firstPage,
 }: PostFilter & {
   tab: FeedTab;
+  layout: FeedLayout;
   firstPage: Promise<FeedPage | null>;
 }) {
   const initialPage = use(firstPage);
   // null on the server: masonic needs the window size, so it only renders after hydration.
-  const isPhone = useSyncExternalStore(
-    subscribePhone,
-    () => matchMedia(phoneQuery).matches,
-    () => null,
-  );
+  const isPhone = useMediaQuery("(width <= 30rem)");
   const {
     data: posts,
     isError,
@@ -201,29 +247,40 @@ export function Feed({
   });
 
   if (!posts && isError) return <LoadError onRetry={() => refetch()} />;
-  if (!posts || isPhone === null) return <FeedPlaceholder />;
+  if (!posts || (layout === "masonry" && isPhone === null))
+    return <FeedPlaceholder layout={layout} />;
+
+  const loadMore = () => {
+    if (hasNextPage && !isFetching && !isError) fetchNextPage();
+  };
 
   return (
     <>
-      <LoadingMore value={isFetchingNextPage}>
-        <Masonry
-          items={posts}
-          itemKey={(post) => post.id}
-          as={MasonryList}
-          render={PostCard}
-          columnWidth={200}
-          maxColumnCount={5}
-          columnCount={isPhone ? 2 : undefined}
-          columnGutter={isPhone ? 12 : 16}
-          role="list"
-          tabIndex={-1}
-          onRender={(_, lastIndex) => {
-            const nearEnd = lastIndex >= posts.length - 10;
-            if (nearEnd && hasNextPage && !isFetching && !isError)
-              fetchNextPage();
-          }}
+      {layout === "grid" ? (
+        <PostGrid
+          posts={posts}
+          loadingMore={isFetchingNextPage}
+          onNearEnd={loadMore}
         />
-      </LoadingMore>
+      ) : (
+        <LoadingMore value={isFetchingNextPage}>
+          <Masonry
+            items={posts}
+            itemKey={(post) => post.id}
+            as={MasonryList}
+            render={PostCard}
+            columnWidth={200}
+            maxColumnCount={5}
+            columnCount={isPhone ? 2 : undefined}
+            columnGutter={isPhone ? 12 : 16}
+            role="list"
+            tabIndex={-1}
+            onRender={(_, lastIndex) => {
+              if (lastIndex >= posts.length - 10) loadMore();
+            }}
+          />
+        </LoadingMore>
+      )}
       <div role="status" className="sr-only">
         {isFetchingNextPage && "Loading more posts"}
       </div>
