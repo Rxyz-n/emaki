@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -11,6 +11,23 @@ const tagColors = {
   copyright: "text-tag-copyright",
   character: "text-tag-character",
 };
+
+function TrendingRow({ children }: { children: ReactNode }) {
+  return (
+    <nav aria-label="Trending tags" className="flex items-center gap-2 pb-8">
+      <span className="mr-1 text-muted-foreground">Trending:</span>
+      {/* The padding inside leaves room for focus outlines. */}
+      <ScrollArea
+        orientation="horizontal"
+        dragToScroll
+        className="-m-1 min-w-0 flex-1 *:data-[slot=scroll-area-viewport]:scroll-fade-x"
+        scrollbarClassName="hidden"
+      >
+        {children}
+      </ScrollArea>
+    </nav>
+  );
+}
 
 function TrendingTagsPlaceholder() {
   return (
@@ -28,47 +45,38 @@ async function TrendingTagsList() {
     return null;
   });
 
-  if (!tags) {
-    return (
-      <p role="alert" className="px-1 py-3 text-muted-foreground">
-        Couldn&rsquo;t load trending tags.
-      </p>
-    );
-  }
+  if (!tags) return null;
 
   return (
-    <div className={rowClass}>
-      {tags.map((tag) => (
-        // The scroll margin keeps a focused tag clear of the faded edges.
-        <Badge
-          key={tag.name}
-          asChild
-          tone="secondary"
-          className={`h-8 scroll-mx-8 rounded-full px-3 text-sm ${tagColors[tag.category]}`}
-        >
-          <Link href={`/t/${encodeURIComponent(tag.name)}`}>#{tag.name}</Link>
-        </Badge>
-      ))}
-    </div>
+    <TrendingRow>
+      <div className={rowClass}>
+        {tags.map((tag) => (
+          // The scroll margin keeps a focused tag clear of the faded edges.
+          <Badge
+            key={tag.name}
+            asChild
+            tone="secondary"
+            className={`h-8 scroll-mx-8 rounded-full px-3 text-sm ${tagColors[tag.category]}`}
+          >
+            <Link href={`/t/${encodeURIComponent(tag.name)}`}>#{tag.name}</Link>
+          </Badge>
+        ))}
+      </div>
+    </TrendingRow>
   );
 }
 
-/** The most searched tags on Danbooru, in one row that scrolls. */
+/** The most searched tags on Danbooru, in one row that scrolls. Hidden if they can't be loaded. */
 export function TrendingTags() {
   return (
-    <nav aria-label="Trending tags" className="flex items-center gap-2 pb-8">
-      <span className="mr-1 text-muted-foreground">Trending:</span>
-      {/* The padding inside leaves room for focus outlines. */}
-      <ScrollArea
-        orientation="horizontal"
-        dragToScroll
-        className="-m-1 min-w-0 flex-1 *:data-[slot=scroll-area-viewport]:scroll-fade-x"
-        scrollbarClassName="hidden"
-      >
-        <Suspense fallback={<TrendingTagsPlaceholder />}>
-          <TrendingTagsList />
-        </Suspense>
-      </ScrollArea>
-    </nav>
+    <Suspense
+      fallback={
+        <TrendingRow>
+          <TrendingTagsPlaceholder />
+        </TrendingRow>
+      }
+    >
+      <TrendingTagsList />
+    </Suspense>
   );
 }
