@@ -1,24 +1,10 @@
 {
   "skills": {
-    "grilling": {
-      "commit": "de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e",
-      "computedHash": "d5a97de4772ce8bd340be2870235fe94a0c97ec19cfb33f1d9459d59a9dbbd40",
-      "skillPath": "skills/productivity/grilling/SKILL.md",
-      "source": "mattpocock/skills",
-      "sourceType": "github"
-    },
     "playwright-skill": {
       "commit": "dd47a6a023e249eb1b36e9e943eab89d0900865d",
       "computedHash": "11a5e9fbfdb24afdd7f7a682711f68a9caa6be91b70d8531e578fdce438e0fad",
       "skillPath": "skills/playwright-skill/SKILL.md",
       "source": "lackeyjb/playwright-skill",
-      "sourceType": "github"
-    },
-    "prototype": {
-      "commit": "de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e",
-      "computedHash": "3401d13909707b567ebffae8759651699929ab1a4a771b71a2de9730712c6361",
-      "skillPath": "skills/engineering/prototype/SKILL.md",
-      "source": "mattpocock/skills",
       "sourceType": "github"
     },
     "test-driven-development": {

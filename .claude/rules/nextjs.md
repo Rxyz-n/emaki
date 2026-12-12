@@ -6,6 +6,10 @@ paths:
 
 # Next.js Code
 
+## Imports
+
+- Import from other folders with the `@/` alias (`@/` = `src/`), never `../`. Use `./` only for files in the same folder.
+
 ## Server and Client Components
 
 - Server Components by default. Use `"use client"` only when really needed: state, effects, event handlers, browser APIs, or a library that requires it.

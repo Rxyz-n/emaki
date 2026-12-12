@@ -31,16 +31,11 @@ paths:
 
 Check these folders before creating a component.
 
-Pure components: props in, JSX out. No business logic, no data fetching, no imports from `widget/`. Local UI state (open, hover, focus) is fine.
+Pure components: props in, JSX out. No business logic, no data fetching. Local UI state (open, hover, focus) is fine.
 
 - `src/components/ui/`: basic pieces (button, chip, tabs, badge).
 - `src/components/form/`: inputs (search box, select, toggle).
 - `src/components/overlay/`: anything above the page (modal, popover, menu, tooltip).
-
-Widgets: may have business logic and be async (rendered under `<Suspense>`).
-
-- `src/components/widget/<page>/`: used by one page, e.g. `widget/home/`, `widget/artist/`.
-- `src/components/widget/`: shared by several pages. Move a widget here when a second page needs it.
 
 ## Keyboard
 

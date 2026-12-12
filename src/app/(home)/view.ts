@@ -1,0 +1,25 @@
+export const tabs = ["hot", "new", "top"] as const;
+export const periods = ["day", "week", "month"] as const;
+
+export type Tab = (typeof tabs)[number];
+export type Period = (typeof periods)[number];
+export type HomeView = { tab: Tab; period: Period };
+
+type SearchParams = Record<string, string | string[] | undefined>;
+
+/** Unknown or missing values fall back to Hot and Day. */
+export function parseHomeView(params: SearchParams): HomeView {
+  return {
+    tab: tabs.find((tab) => tab === params.tab) ?? "hot",
+    period: periods.find((period) => period === params.period) ?? "day",
+  };
+}
+
+/** Leaves the defaults out, so the default view is plain `/`. */
+export function homeHref({ tab, period }: HomeView): string {
+  const params = new URLSearchParams();
+  if (tab !== "hot") params.set("tab", tab);
+  if (period !== "day") params.set("period", period);
+  const query = params.toString();
+  return query ? `/?${query}` : "/";
+}

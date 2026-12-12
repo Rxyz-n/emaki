@@ -1,0 +1,6 @@
+# .gitignore is already respected
+.claude/
+docs/
+prototype/
+package-lock.json
+skills-lock.json

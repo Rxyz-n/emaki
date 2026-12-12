@@ -15,7 +15,7 @@ const jetBrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "imagex",
+  title: "Emaki",
   description: "SFW image board powered by Danbooru",
 };
 
