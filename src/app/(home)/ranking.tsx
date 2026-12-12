@@ -88,7 +88,7 @@ export function Ranking({ rating }: { rating: Rating }) {
       <RankingRow
         title={
           <h2 id="ranking-title" className="text-lg font-bold">
-            Today&rsquo;s ranking
+            Daily ranking
           </h2>
         }
         action={
