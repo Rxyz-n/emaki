@@ -10,6 +10,7 @@ import { LoadError } from "@/components/widget/load-error";
 import { PostGrid } from "@/components/widget/post-grid";
 import { PostMasonry } from "@/components/widget/post-masonry";
 import type { FeedLayout, PostFilter } from "@/lib/advanced-config";
+import { emptyFeed } from "@/lib/utils";
 import type { FeedPage, FeedTab, Post, PostQuery } from "@/services/posts";
 
 async function fetchFeedPage(
@@ -33,19 +34,13 @@ function uniquePosts({ pages }: { pages: FeedPage[] }): Post[] {
 
 function EmptyFeed({ rating, type, page }: PostFilter & { page?: number }) {
   const [resetting, startTransition] = useTransition();
-  // Past the last page the filters are not the reason.
-  const pastEnd = page !== undefined && page > 1;
-  const filtered = !pastEnd && (rating !== "safe" || type !== "all");
+  const { message, canReset } = emptyFeed({ rating, type }, page);
   return (
     <div role="status" className="flex flex-col items-center gap-3 py-8">
-      <p className="text-muted-foreground">
-        {pastEnd
-          ? "No posts on this page."
-          : filtered
-            ? "No posts match your filters."
-            : "No posts yet."}
+      <p className="text-center text-balance text-muted-foreground">
+        {message}
       </p>
-      {filtered && (
+      {canReset && (
         <Button
           type="button"
           variant="outline"

@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { LoadError } from "@/components/widget/load-error";
 import { MediaBadge } from "@/components/widget/media-badge";
 import type { Rating } from "@/lib/advanced-config";
 import { getDailyRanking } from "@/services/posts";
@@ -35,7 +36,8 @@ async function RankingList({ rating }: { rating: Rating }) {
     return null;
   });
 
-  if (!posts?.length)
+  if (!posts) return <LoadError message="Couldn’t load posts." />;
+  if (!posts.length)
     return (
       <p role="status" className="py-8 text-center text-muted-foreground">
         No posts yet.

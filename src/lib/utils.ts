@@ -1,6 +1,8 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 
+import type { PostFilter } from "./advanced-config";
+
 /** Joins class names. When two Tailwind classes conflict, the later one wins. */
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -29,6 +31,20 @@ export function decodeTag(param: string) {
 export function pageHref(href: string, page: number) {
   if (page === 1) return `${href}#feed`;
   return `${href}${href.includes("?") ? "&" : "?"}page=${page}#feed`;
+}
+
+/** What to say in place of a list without posts. `canReset`: going back to the default filters can help. */
+export function emptyFeed({ rating, type }: PostFilter, page = 1) {
+  if (page > 1) return { message: "No posts on this page.", canReset: false };
+  if (rating === "safe" && type === "all")
+    return {
+      message: "No Safe posts. Change Rating in Advanced to see more.",
+      canReset: false,
+    };
+  // Nothing is filtered here, and a reset would hide more.
+  if (rating === "all" && type === "all")
+    return { message: "No posts yet.", canReset: false };
+  return { message: "No posts match your filters.", canReset: true };
 }
 
 /** Page links to show: always 7 when there are more pages than that, so they don't move around. */

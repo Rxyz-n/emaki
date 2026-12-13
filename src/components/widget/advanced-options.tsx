@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { SegmentedControl } from "@/components/widget/segmented-control";
 import type { FeedLayout, FeedPaging, PostFilter } from "@/lib/advanced-config";
-import { pageHref } from "@/lib/utils";
+import { cn, pageHref } from "@/lib/utils";
 
 type Options = PostFilter & {
   layout: FeedLayout;
@@ -178,16 +178,23 @@ export function AdvancedOptions({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        {/* Phones show only the icon, so the sticky bar stays on one line. */}
+        {/* Only the icon where the text does not fit, so the sticky bar stays on one line. The home page has one tab more. */}
         <Button
           type="button"
           variant="outline"
           tone="secondary"
           title="Advanced"
-          className="relative max-sm:size-9 max-sm:px-0"
+          className={cn(
+            "relative",
+            view
+              ? "max-sm:size-9 max-sm:px-0"
+              : "max-[22.5rem]:size-9 max-[22.5rem]:px-0",
+          )}
         >
           <Filter animated={false} />
-          <span className="max-sm:sr-only">Advanced</span>
+          <span className={view ? "max-sm:sr-only" : "max-[22.5rem]:sr-only"}>
+            Advanced
+          </span>
           {filtered && (
             <span className="absolute top-0 right-0 size-2.5 rounded-full bg-sakura-text ring-2 ring-background">
               <span className="sr-only">, filters on</span>

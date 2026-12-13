@@ -4,6 +4,7 @@ import {
   decodeTag,
   downloadUrl,
   dtextIntro,
+  emptyFeed,
   formatBytes,
   formatDuration,
   pageHref,
@@ -82,6 +83,41 @@ describe("pageHref", () => {
 
   it("leaves page 1 out", () => {
     expect(pageHref("/?tab=new", 1)).toBe("/?tab=new#feed");
+  });
+});
+
+describe("emptyFeed", () => {
+  it("says that other ratings are hidden on Safe", () => {
+    expect(emptyFeed({ rating: "safe", type: "all" })).toEqual({
+      message: "No Safe posts. Change Rating in Advanced to see more.",
+      canReset: false,
+    });
+  });
+
+  it("does not blame the filters when there are none", () => {
+    expect(emptyFeed({ rating: "all", type: "all" })).toEqual({
+      message: "No posts yet.",
+      canReset: false,
+    });
+  });
+
+  it.each([
+    ["nsfw", "all"],
+    ["safe", "video"],
+    ["all", "image"],
+  ] as const)("offers a reset on rating %s and type %s", (rating, type) => {
+    expect(emptyFeed({ rating, type })).toEqual({
+      message: "No posts match your filters.",
+      canReset: true,
+    });
+  });
+
+  it("blames the page past the last one, not the filters", () => {
+    expect(emptyFeed({ rating: "nsfw", type: "video" }, 9)).toEqual({
+      message: "No posts on this page.",
+      canReset: false,
+    });
+    expect(emptyFeed({ rating: "nsfw", type: "video" }, 1).canReset).toBe(true);
   });
 });
 
