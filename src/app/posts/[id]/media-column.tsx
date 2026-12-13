@@ -123,10 +123,7 @@ export function MediaColumn({
           )}
         </div>
         {!media ? (
-          <Notice
-            heading="Image not available"
-            text="This post is banned on Danbooru."
-          />
+          <Notice heading="Image not available" text="This post is banned." />
         ) : (
           warned && (
             <Notice
