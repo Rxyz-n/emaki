@@ -14,9 +14,10 @@ import {
 import {
   InputGroup,
   InputGroupAddon,
+  InputGroupButton,
   InputGroupInput,
 } from "@/components/form/input-group";
-import { Search } from "@/components/icons";
+import { Close, Search } from "@/components/icons";
 import {
   Popover,
   PopoverAnchor,
@@ -154,7 +155,8 @@ export function TagSearch() {
               autoCapitalize="none"
               spellCheck={false}
               maxLength={maxTagLength}
-              className="h-full"
+              // The browser's own clear button ignores the theme and the Tab key.
+              className="h-full [&::-webkit-search-cancel-button]:hidden"
               value={value}
               // Typing replaces the last tag.
               onFocus={(event) => event.target.select()}
@@ -168,6 +170,22 @@ export function TagSearch() {
             <InputGroupAddon>
               <Search animated={false} className="size-4.5" />
             </InputGroupAddon>
+            {value && (
+              <InputGroupAddon align="inline-end">
+                <InputGroupButton
+                  size="icon-sm"
+                  aria-label="Clear search"
+                  title="Clear search"
+                  onClick={() => {
+                    setValue("");
+                    setChosen(null);
+                    inputRef.current?.focus();
+                  }}
+                >
+                  <Close animated={false} />
+                </InputGroupButton>
+              </InputGroupAddon>
+            )}
           </InputGroup>
         </PopoverAnchor>
       </form>

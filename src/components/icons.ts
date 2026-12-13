@@ -8,6 +8,7 @@ export {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  Close,
   Ellipsis,
   Filter,
   Home,
