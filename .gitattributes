@@ -1,0 +1,3 @@
+# GitHub leaves these out of the language statistics.
+.claude/** linguist-vendored
+prototype/** linguist-vendored
