@@ -5,6 +5,7 @@ import {
   cloneElement,
   createContext,
   use,
+  useEffect,
   type ComponentProps,
   type CSSProperties,
   type ReactElement,
@@ -81,6 +82,17 @@ export function PostMasonry({
 }) {
   // null on the server: masonic needs the window size, so it only renders after hydration.
   const isPhone = useMediaQuery("(width <= 30rem)");
+
+  // Next.js hides this page after people leave it, and masonic misses any scrolling until they return.
+  // Without this, opening the page again at the top shows the cards of the old position.
+  useEffect(() => {
+    // Waits a frame: on Back, the browser has not restored the position yet, and the feed would flash empty.
+    const frame = requestAnimationFrame(() =>
+      window.dispatchEvent(new Event("scroll")),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
   if (isPhone === null) return <FeedPlaceholder layout="masonry" />;
 
   return (
