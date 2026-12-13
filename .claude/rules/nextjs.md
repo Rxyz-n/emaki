@@ -34,7 +34,6 @@ paths:
 
 - Type props with the global `PageProps<"/route">`, `LayoutProps<"/route">` and `RouteContext<"/route">`. `params` and `searchParams` are promises: `await` them.
 - Navigate with `<Link>`. Use `useRouter` only for navigation that does not come from a link.
-- Post detail has two entry points (intercepted modal, full page). Both render the same component, and the modal slot has a `default.tsx` that returns `null`.
 - Use `proxy.ts`; `middleware.ts` is deprecated.
 
 ## Server Actions and Route Handlers

@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emaki — Chi tiết post</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<style>
+/* Tokens: docs/DESIGN.md */
+:root{color-scheme:light;--sakura:oklch(.773 .148 357.8);--sakura-foreground:oklch(.2 .05 357.8);--background:color-mix(in oklab,var(--sakura) 1%,#fbfbfb);--foreground:oklch(.22 .004 357.8);--card:oklch(.962 .002 357.8);--muted-foreground:oklch(.49 .005 357.8);--accent:oklch(.912 .005 357.8);--border:oklch(.902 .003 357.8);--sakura-text:oklch(.506 .181 .8);--artist:oklch(.49 .133 48.1);--character:oklch(.489 .113 153.1);--copyright:oklch(.5 .186 303);--general:oklch(.496 .155 257.9);--meta:var(--foreground)}
+.dark{color-scheme:dark;--background:color-mix(in oklab,var(--sakura) 1%,#111);--foreground:oklch(.945 .002 357.8);--card:oklch(.222 .002 357.8);--muted-foreground:oklch(.72 .004 357.8);--accent:oklch(.3 .005 357.8);--border:oklch(.3 .003 357.8);--sakura-text:oklch(.773 .148 357.8);--artist:oklch(.791 .132 49.2);--character:oklch(.798 .129 156.1);--copyright:oklch(.798 .131 306.8);--general:oklch(.793 .106 254.5)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--background);color:var(--foreground);font:400 .8125rem/1.25rem "Be Vietnam Pro","Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+h1,h2,h3,p,dl,dd,ul,ol{margin:0;padding:0}
+ul,ol{list-style:none}
+svg{flex:none}
+:focus-visible{outline:2px solid var(--sakura-text);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.mono{font-family:"JetBrains Mono",monospace;font-variant-numeric:tabular-nums}
+.muted{color:var(--muted-foreground)}
+
+/* Header: same as src/layout/header.tsx */
+.site{display:grid;grid-template-columns:minmax(10.5rem,1fr) minmax(0,40rem) minmax(10.5rem,1fr);align-items:center;gap:.75rem 1rem;max-width:90rem;margin:0 auto;padding:1.25rem 1.5rem}
+.logo{display:flex;align-items:center;gap:.5rem;justify-self:start;font-size:1.0625rem;font-weight:700}
+.logo i{width:1.75rem;height:1.75rem;border-radius:.5rem;background:var(--sakura)}
+.search{display:flex;align-items:center;gap:.5rem;height:2.75rem;padding:0 1rem;border:1px solid var(--border);border-radius:9rem;background:var(--card);color:var(--muted-foreground)}
+.theme{justify-self:end;display:grid;place-items:center;width:2.75rem;height:2.75rem;border:1px solid var(--border);border-radius:50%;background:var(--card)}
+.theme:hover{background:var(--accent)}
+.line{border-top:1px solid var(--border)}
+.page{max-width:90rem;margin:0 auto;padding:1.25rem 1.5rem 6rem}
+.crumbs ol{display:flex;align-items:center;gap:.375rem;margin-bottom:1rem;line-height:1rem;color:var(--muted-foreground);white-space:nowrap}
+.crumbs a:hover{color:var(--foreground)}
+.crumbs [aria-current]{min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--foreground)}
+.crumbs svg{display:block}
+
+/* Shared pieces */
+h1{font-size:1.375rem;line-height:1.625rem;font-weight:700;overflow-wrap:anywhere;text-wrap:balance}
+h2{font-size:.8125rem;line-height:1rem;font-weight:600}
+.art{display:block;position:relative;background:var(--card) center/cover no-repeat}
+.art img{display:block;width:100%;height:100%;object-fit:contain}
+.chips{display:flex;flex-wrap:wrap;gap:.375rem}
+.chip{display:inline-flex;align-items:center;min-height:1.75rem;padding:.25rem .625rem;border-radius:.375rem;background:var(--card);font-weight:500;line-height:1rem;overflow-wrap:anywhere;transition:background-color .15s}
+.chip:hover{background:var(--accent)}
+.chip:active,.btn:active{opacity:.7}
+.t-artist{color:var(--artist)}.t-copyright{color:var(--copyright)}.t-character{color:var(--character)}.t-general{color:var(--general)}.t-meta{color:var(--meta)}
+.group+.group{margin-top:1rem}
+.group h3{margin-bottom:.5rem;font-size:.75rem;line-height:.9375rem;font-weight:400;color:var(--muted-foreground)}
+.info{display:grid;grid-template-columns:5.5rem minmax(0,1fr);gap:.5rem 1rem}
+.info dt{color:var(--muted-foreground)}
+.info dd{overflow-wrap:anywhere}
+.ext{display:inline-flex;align-items:center;gap:.25rem;color:var(--sakura-text);font-weight:500}
+.ext:hover,.note a:hover{text-decoration:underline;text-underline-offset:.2em}
+.ext+.ext{margin-left:.875rem}
+.status{display:inline-flex;align-items:center;gap:.375rem}
+.status::before{content:"";width:.5rem;height:.5rem;border-radius:50%;background:var(--character)}
+.status.off::before{background:var(--artist)}
+.note strong{display:block;font-weight:600;margin-bottom:.25rem;overflow-wrap:anywhere}
+.note a{color:var(--sakura-text)}
+.note p{overflow-wrap:anywhere;max-width:65ch}
+.note p.cut{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden}
+.more{margin-top:.5rem;min-height:1.75rem;color:var(--sakura-text);font-weight:500}
+.more:hover{text-decoration:underline;text-underline-offset:.2em}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;height:2.25rem;padding:0 1rem;border:1px solid var(--border);border-radius:9rem;font-weight:500;transition:background-color .15s}
+.btn:hover{background:var(--accent)}
+.btn.primary{border-color:transparent;background:var(--sakura);color:var(--sakura-foreground)}
+.btn.primary:hover{filter:brightness(1.06)}
+
+/* Prototype only: not part of the design */
+.proto{position:fixed;inset:auto 1.5rem 1rem;z-index:9;display:flex;justify-content:end;pointer-events:none}
+.proto div{pointer-events:auto;display:flex;align-items:center;gap:.25rem;max-width:calc(100vw - 2rem);padding:.25rem;border:1px solid var(--border);border-radius:9rem;background:var(--card);box-shadow:0 .5rem 2rem rgb(0 0 0/.35)}
+.proto select{min-width:0;height:2rem;padding:0 .75rem;border:0;border-radius:9rem;background:var(--accent);color:var(--foreground);font:inherit}
+
+@media (width<40rem){
+  .site{grid-template-columns:1fr auto}
+  .search{order:3;grid-column:1/-1}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* What the artist says comes first, the facts are one line, long tag lists are cut */
+.split{display:grid;grid-template-columns:minmax(0,1fr) 26rem;gap:2.5rem;align-items:start}
+/* The shorter column stays in view while the longer one scrolls. */
+.media,.details{position:sticky;top:1.5rem}
+/* Otherwise it jumps when a tag list opens at the end of the page. */
+.media:has(.tall){position:static}
+/* Details taller than the window: scrolling down stops at their end, scrolling up stops at their start. --height and --offset: see the script. */
+.details{--edge:calc(100dvh - var(--height,0px) - 1.5rem);top:min(1.5rem,var(--edge));bottom:var(--edge)}
+.column{align-self:stretch;min-width:0}
+.column::before{content:"";display:block;height:var(--offset,0)}
+.split{overflow-anchor:none}
+.stage{position:relative;display:flex;justify-content:center;border-radius:1.25rem;background:var(--card);overflow:hidden}
+.media{--free:calc(100dvh - 3rem)}
+/* The image gets smaller, so that the related posts fit under it. */
+.media:has(.family){--free:calc(100dvh - 10.75rem)}
+.stage .art{width:min(100%,var(--free)*var(--ratio))}
+.stage .art.tall{width:min(100%,44rem)}
+/* The empty .art keeps the size of the image, so showing it moves nothing. */
+.stage:has(.warning){display:grid;grid-template-columns:minmax(0,1fr);justify-items:center}
+.stage:has(.warning)>*{grid-area:1/1}
+.stage:has(.warning) .art{visibility:hidden;max-height:var(--free)}
+.warning{align-self:center;padding:2rem 1.5rem;text-align:center}
+.warning h2{font-size:1.0625rem;line-height:1.375rem;font-weight:700}
+.warning p{margin-top:.375rem;color:var(--muted-foreground)}
+.warning .actions{justify-content:center}
+/* At the top: the bottom of the image is often below the window. */
+.load{position:absolute;top:.75rem;right:.75rem;height:2rem;padding:0 .875rem;border-radius:9rem;background:color-mix(in oklab,var(--background) 80%,transparent);backdrop-filter:blur(.5rem);font-weight:500;transition:background-color .15s}
+.load:hover{background:var(--background)}
+.load:active{opacity:.7}
+.load:disabled{cursor:default}
+.family{margin-top:1rem}
+.family h2 span{margin-left:.25rem;font-weight:400;color:var(--muted-foreground)}
+/* The padding leaves room for focus outlines. The edges fade while there is more on that side: scroll-fade-x in src/app/globals.css. */
+.family ol{display:flex;gap:.5rem;margin:.25rem -.25rem -.25rem;padding:.25rem;overflow-x:auto;scrollbar-width:none;mask-image:linear-gradient(to right,transparent,#fff var(--fade-left) calc(100% - var(--fade-right)),transparent)}
+@supports (animation-timeline:scroll()){.family ol{animation:fade-left 1s linear both,fade-right 1s linear both;animation-timeline:scroll(self x);animation-range:0 2rem,calc(100% - 2rem) 100%}}
+@property --fade-left{syntax:"<length>";inherits:false;initial-value:0}
+@property --fade-right{syntax:"<length>";inherits:false;initial-value:0}
+@keyframes fade-left{to{--fade-left:2rem}}
+@keyframes fade-right{from{--fade-right:2rem}}
+.family a{display:block;width:5rem;height:5rem;border-radius:.75rem;overflow:hidden;background:var(--card);transition:opacity .15s}
+.family a:hover{opacity:.8}
+.family a[aria-current]{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--sakura-text)}
+.family img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+.facts{display:flex;flex-wrap:wrap;gap:.25rem .5rem;margin-top:.625rem;color:var(--muted-foreground)}
+.facts span:not(:last-child)::after{content:"·";margin-left:.5rem;font-family:"Be Vietnam Pro",sans-serif}
+.actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1.25rem}
+.said{margin-top:1.25rem;padding:1.25rem;border-radius:1.25rem;background:var(--card)}
+.tags{margin-top:1.75rem}
+/* Without commentary a line separates the buttons from the tags. */
+.about,.actions+.tags{margin-top:1.5rem;padding-top:1.5rem;border-top:1px solid var(--border)}
+.about h2{margin-bottom:.875rem;font-size:1.0625rem;line-height:1.375rem;font-weight:700}
+.chips .all{min-height:1.75rem;padding:0 .625rem;border-radius:.375rem;color:var(--sakura-text);font-weight:500}
+.chips .all:hover{background:var(--accent)}
+@media (width<60rem){.split{grid-template-columns:minmax(0,1fr);gap:1.5rem}.media,.details{position:static}.column::before{display:none}.stage .art{width:100%}}
+</style>
+</head>
+<body>
+<header class="site">
+  <a class="logo" href="#"><i></i>Emaki</a>
+  <div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search tags, artists…</div>
+  <button class="theme" type="button" aria-label="Switch theme"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/></svg></button>
+</header>
+<div class="line"></div>
+<main class="page" id="page"></main>
+<nav class="proto" aria-label="Prototype"><div id="proto"></div></nav>
+
+<script>
+const posts=[{"id": 12756172, "score": 4, "favorites": 4, "label": "Ảnh dọc", "w": 848, "h": 1200, "image": "https://cdn.donmai.us/original/8a/30/8a30ee4c8b20598979e8ea8bd5486a96.png", "preview": "https://cdn.donmai.us/180x180/8a/30/8a30ee4c8b20598979e8ea8bd5486a96.jpg", "original": "https://cdn.donmai.us/original/8a/30/8a30ee4c8b20598979e8ea8bd5486a96.png", "title": "vocaloid artwork by chizu_(421ooouy)", "date": "13 Dec 2026", "size": "848 × 1200", "file": "PNG · 856 KB", "rating": "General", "status": "Active", "pixivId": 153152856, "source": "https://i.pximg.net/img-original/img/2026/12/12/20/30/04/153152856_p0.png", "tags": {"artist": ["chizu_(421ooouy)"], "copyright": ["vocaloid"], "character": ["hatsune_miku", "yuki_miku", "yuki_miku_(2027)"], "general": ["1girl", "ahoge", "blue_hair", "blush", "bow", "bowtie", "cowboy_shot", "dot_nose", "double-parted_bangs", "dress", "frilled_gloves", "frills", "gloves", "gradient_hair", "hair_between_eyes", "hair_bow", "hair_ornament", "heart", "heart_hair_ornament", "holding", "holding_wand", "long_hair", "looking_at_viewer", "maid_headdress", "multicolored_hair", "outline", "parted_lips", "pink_bow", "pink_bowtie", "pink_hair", "sleeveless", "sleeveless_dress", "solo", "striped_bow", "striped_bowtie", "striped_clothes", "twintails", "twitter_username", "wand", "watermark", "white_bow", "white_dress", "white_gloves", "white_outline"], "meta": ["commentary_request", "highres"]}, "noteTitle": "めたもるちゃん", "note": "●CHiZUのSNS<br>X → <a href=\"https://x.com/421ooouY\">x.com/421ooouY<\/a><br>Bluesky → <a href=\"https://bsky.app/profile/421ooouy.bsky.social\">bsky.app/profile/421ooouy.bsky.social<\/a>"}, {"id": 12756223, "score": 5, "favorites": 4, "label": "Ảnh ngang", "w": 6069, "h": 4493, "image": "https://cdn.donmai.us/sample/08/70/sample-08707622e2774a4f618237626f258161.jpg", "preview": "https://cdn.donmai.us/180x180/08/70/08707622e2774a4f618237626f258161.jpg", "original": "https://cdn.donmai.us/original/08/70/08707622e2774a4f618237626f258161.jpg", "title": "goddess of victory: nikke artwork by rossy_(yowayowachimpo)", "date": "13 Dec 2026", "size": "6069 × 4493", "file": "JPG · 18.5 MB", "rating": "General", "status": "Active", "pixivId": 153205836, "source": "https://i.pximg.net/img-original/img/2026/12/13/22/54/12/153205836_p0.jpg", "tags": {"artist": ["rossy_(yowayowachimpo)"], "copyright": ["goddess_of_victory:_nikke"], "character": ["commander_(nikke)", "marian_(nikke)", "marian_(queen)_(nikke)"], "general": ["1boy", "1girl", "^_^", "bandaged_head", "bandages", "black_skirt", "black_streaks", "blurry", "blurry_foreground", "character_snowman", "closed_eyes", "earrings", "grey_hair", "hairband", "heart", "heart_hands", "jewelry", "long_hair", "long_sleeves", "mismatched_heart_duo", "multicolored_hair", "open_mouth", "outdoors", "pantyhose", "pov", "pov_hands", "red_scarf", "scarf", "shovel", "skirt", "smile", "snow", "snowman", "squatting", "streaked_hair", "torn_clothes", "torn_pantyhose", "two-tone_hair", "white_hairband", "winter"], "meta": ["absurdres", "commentary_request", "highres"]}, "noteTitle": "Marian: Snow Memory", "note": "黒き世界の孤独を抜け出し、<br>二人だけの、白い、白い世界へ――"}, {"id": 12753911, "score": 10, "favorites": 9, "label": "Ảnh rất dài", "w": 700, "h": 2000, "image": "https://cdn.donmai.us/original/81/e9/81e9b671a5250967193f7acfeba9755c.jpg", "preview": "https://cdn.donmai.us/180x180/81/e9/81e9b671a5250967193f7acfeba9755c.jpg", "original": "https://cdn.donmai.us/original/81/e9/81e9b671a5250967193f7acfeba9755c.jpg", "title": "genshin impact artwork by akaneya_(akaneya1484)", "date": "13 Dec 2026", "size": "700 × 2000", "file": "JPG · 236 KB", "rating": "General", "status": "Active", "pixivId": null, "source": "https://x.com/akaneya1484/status/2096584879777759254", "tags": {"artist": ["akaneya_(akaneya1484)"], "copyright": ["genshin_impact"], "character": ["rosaria_(genshin_impact)"], "general": ["1girl", "alternate_costume", "bag", "black_pantyhose", "black_sweater", "breasts", "full_body", "grey_skirt", "hair_over_one_eye", "handbag", "high_heels", "holding", "holding_bag", "holding_lighter", "lace-trimmed_sleeves", "lace_trim", "lighter", "long_sleeves", "looking_at_viewer", "medium_breasts", "medium_hair", "orange_eyes", "pantyhose", "purple_background", "purple_hair", "simple_background", "skirt", "solo", "sweater", "unlit_cigarette_in_mouth", "watermark"], "meta": ["commentary", "highres"]}, "noteTitle": "", "note": "ロサリア"}, {"id": 12755956, "score": 5, "favorites": 4, "label": "Ít tag", "w": 800, "h": 539, "image": "https://cdn.donmai.us/original/51/10/5110d0c0769f9a0fe8e72dc8daab4e81.jpg", "preview": "https://cdn.donmai.us/180x180/51/10/5110d0c0769f9a0fe8e72dc8daab4e81.jpg", "original": "https://cdn.donmai.us/original/51/10/5110d0c0769f9a0fe8e72dc8daab4e81.jpg", "title": "original artwork by mei_moku", "date": "13 Dec 2026", "size": "800 × 539", "file": "JPG · 37 KB", "rating": "General", "status": "Active", "pixivId": null, "source": "https://x.com/t_meimoku/status/2105211331171450981", "tags": {"artist": ["mei_moku"], "copyright": ["original"], "character": [], "general": ["animal_focus", "bag", "bird", "no_humans", "paper_bag", "simple_background", "toucan", "twitter_username", "white_background"], "meta": ["commentary_request"]}, "noteTitle": "", "note": "オニオオハシ"}, {"id": 12755463, "score": 6, "favorites": 6, "label": "Chờ duyệt, không commentary", "w": 1416, "h": 913, "image": "https://cdn.donmai.us/sample/cf/e3/sample-cfe329d211c02be3930fb539e4967d75.jpg", "preview": "https://cdn.donmai.us/180x180/cf/e3/cfe329d211c02be3930fb539e4967d75.jpg", "original": "https://cdn.donmai.us/original/cf/e3/cfe329d211c02be3930fb539e4967d75.jpg", "title": "pukey goddess shot trick artwork by karepack", "date": "13 Dec 2026", "size": "1416 × 913", "file": "JPG · 67 KB", "rating": "General", "status": "Pending", "pixivId": null, "source": "https://x.com/karepack77/status/2132054892307231098", "tags": {"artist": ["karepack"], "copyright": ["pukey_goddess_shot_trick", "the_town_with_no_name"], "character": ["femme_soule"], "general": ["1girl", "breasts", "cup", "demon_girl", "demon_horns", "drinking_glass", "drooling", "give_me_a_drink_bartender_(meme)", "horns", "indoors", "long_hair", "looking_at_viewer", "medium_breasts", "meme", "motion_lines", "shot_glass", "solo"], "meta": []}, "noteTitle": "", "note": ""}, {"id": 12755806, "score": 6, "favorites": 5, "label": "Commentary dài", "w": 2894, "h": 4093, "image": "https://cdn.donmai.us/sample/76/33/sample-763381b99cf84d48cfce2e96ccf8966d.jpg", "preview": "https://cdn.donmai.us/180x180/76/33/763381b99cf84d48cfce2e96ccf8966d.jpg", "original": "https://cdn.donmai.us/original/76/33/763381b99cf84d48cfce2e96ccf8966d.jpg", "title": "girls' frontline artwork by hagami_mio", "date": "13 Dec 2026", "size": "2894 × 4093", "file": "JPG · 4.7 MB", "rating": "General", "status": "Active", "pixivId": 153199044, "source": "https://i.pximg.net/img-original/img/2026/12/13/20/46/01/153199044_p0.jpg", "tags": {"artist": ["hagami_mio"], "copyright": ["girls'_frontline", "girls'_frontline_2:_exilium"], "character": ["kuro_(girls'_frontline_2)", "mdr_(girls'_frontline)"], "general": ["1girl", "bare_shoulders", "black_shirt", "blue_eyes", "cellphone", "flip_phone", "gloves", "grey_hair", "heterochromia", "jacket", "long_hair", "long_sleeves", "looking_at_viewer", "multicolored_hair", "open_clothes", "open_jacket", "phone", "pink_eyes", "pink_hair", "pleated_skirt", "pressing_button", "shirt", "skirt", "sleeveless", "sleeveless_shirt", "smile", "solo", "streaked_hair"], "meta": ["absurdres", "commentary_request", "highres"]}, "noteTitle": "配信終了、またね！", "note": "お久しぶりです！ただいま！<br><br>今回は配信を終える直前のキャロルを描いてみました！<br>これからもマイペースに投稿していきます。<br>またよろしくお願いします！<br><br>——<br><br>好久不见，我回来啦！<br><br>这次画的是下播前一刻的卡萝！<br>以后也会慢慢恢复更新，还请大家多多关照～"}, {"id": 12754095, "score": 20, "favorites": 17, "label": "Nguồn khác (Bilibili)", "w": 3920, "h": 4415, "image": "https://cdn.donmai.us/sample/9e/5b/sample-9e5bcb51fe2db991f592991afaf78f42.jpg", "preview": "https://cdn.donmai.us/180x180/9e/5b/9e5bcb51fe2db991f592991afaf78f42.jpg", "original": "https://cdn.donmai.us/original/9e/5b/9e5bcb51fe2db991f592991afaf78f42.jpg", "title": "zenless zone zero artwork by takeawatch", "date": "13 Dec 2026", "size": "3920 × 4415", "file": "JPG · 2.6 MB", "rating": "General", "status": "Active", "pixivId": null, "source": "https://www.bilibili.com/opus/1281226772066598917", "tags": {"artist": ["takeawatch"], "copyright": ["zenless_zone_zero"], "character": ["dracaene_sunbringer"], "general": ["1girl", "artist_name", "black_coat", "blue_eyes", "brown_hat", "closed_mouth", "coat", "dated", "eyes_visible_through_hair", "hair_intakes", "hair_over_one_eye", "hat", "heterochromia", "looking_at_viewer", "short_hair", "simple_background", "solo", "upper_body", "white_background", "white_hair", "yellow_eyes"], "meta": ["absurdres", "chinese_commentary", "commentary_request", "derivative_work", "highres", "screenshot_redraw"]}, "noteTitle": "小挽昼", "note": "小德蕾有点不明白你在说什么哦，小德蕾想睡觉觉了。"}, {"id": 12755956, "score": 5, "favorites": 4, "label": "Cảnh báo NSFW (giả lập)", "w": 800, "h": 539, "image": "https://cdn.donmai.us/original/51/10/5110d0c0769f9a0fe8e72dc8daab4e81.jpg", "preview": "https://cdn.donmai.us/180x180/51/10/5110d0c0769f9a0fe8e72dc8daab4e81.jpg", "original": "https://cdn.donmai.us/original/51/10/5110d0c0769f9a0fe8e72dc8daab4e81.jpg", "title": "original artwork by mei_moku", "date": "13 Dec 2026", "size": "800 × 539", "file": "JPG · 37 KB", "rating": "Questionable", "status": "Active", "pixivId": null, "source": "https://x.com/t_meimoku/status/2105211331171450981", "tags": {"artist": ["mei_moku"], "copyright": ["original"], "character": [], "general": ["animal_focus", "bag", "bird", "no_humans", "paper_bag", "simple_background", "toucan", "twitter_username", "white_background"], "meta": ["commentary_request"]}, "noteTitle": "", "note": "オニオオハシ"}, {"id": 12755956, "score": 5, "favorites": 4, "label": "Bị banned (giả lập)", "w": 800, "h": 539, "image": null, "preview": null, "original": null, "title": "original artwork by mei_moku", "date": "13 Dec 2026", "size": "800 × 539", "file": "JPG · 37 KB", "rating": "General", "status": "Banned", "pixivId": null, "source": "https://x.com/t_meimoku/status/2105211331171450981", "tags": {"artist": ["mei_moku"], "copyright": ["original"], "character": [], "general": ["animal_focus", "bag", "bird", "no_humans", "paper_bag", "simple_background", "toucan", "twitter_username", "white_background"], "meta": ["commentary_request"]}, "noteTitle": "", "note": "オニオオハシ"}, {"id": 12756129, "label": "4 post liên quan", "w": 1080, "h": 1598, "image": "https://cdn.donmai.us/sample/25/fb/sample-25fb1615e79205d39432a6188a47c610.jpg", "preview": "https://cdn.donmai.us/180x180/25/fb/25fb1615e79205d39432a6188a47c610.jpg", "original": "https://cdn.donmai.us/original/25/fb/25fb1615e79205d39432a6188a47c610.webp", "title": "original artwork by yemingway", "date": "13 Dec 2026", "size": "1080 × 1598", "file": "WEBP · 292 KB", "rating": "General", "status": "Active", "pixivId": null, "source": "https://www.xiaohongshu.com/explore/6b16b78b000000001203bef6?xsec_token=ABw0Qz-wPkXJbb_77ugFn8IeLsjUF5WpVJhhllPufLdsA=&xsec_source=pc_search", "tags": {"artist": ["yemingway"], "copyright": ["original", "transformers"], "character": [], "general": ["1boy", "artist_name", "autobot", "blue_eyes", "finger_to_mouth", "hand_on_own_hip", "looking_at_viewer", "mecha", "mechanical_wings", "no_humans", "robot", "science_fiction", "smile", "solo", "twitter_username", "watermark", "wings"], "meta": ["character_request", "commission", "highres", "tagme"]}, "noteTitle": "", "note": "", "score": 0, "favorites": 0, "related": [{"id": 12756129, "image": "https://cdn.donmai.us/360x360/25/fb/25fb1615e79205d39432a6188a47c610.jpg", "alt": "original artwork by yemingway"}, {"id": 12756134, "image": "https://cdn.donmai.us/360x360/26/66/266679968836ec0f23b305dfe1cfa93b.jpg", "alt": "the transformers (idw) artwork by yemingway"}, {"id": 12756136, "image": "https://cdn.donmai.us/360x360/3a/36/3a36f2ffda66616bea015f6ced684301.jpg", "alt": "original artwork by yemingway"}, {"id": 12756140, "image": "https://cdn.donmai.us/360x360/11/cb/11cb279b83141d53cf2c8e39a5756dbd.jpg", "alt": "transformers artwork by yemingway"}]}, {"id": 12755732, "label": "17 post liên quan", "w": 1400, "h": 1980, "image": "https://cdn.donmai.us/sample/e7/b8/sample-e7b88090821f5b473887e524594ab938.jpg", "preview": "https://cdn.donmai.us/180x180/e7/b8/e7b88090821f5b473887e524594ab938.jpg", "original": "https://cdn.donmai.us/original/e7/b8/e7b88090821f5b473887e524594ab938.png", "title": "kono subarashii sekai ni shukufuku wo! artwork by izawa_(bhive003)", "date": "13 Dec 2026", "size": "1400 × 1980", "file": "PNG · 3.6 MB", "rating": "General", "status": "Active", "pixivId": 153194866, "source": "https://i.pximg.net/img-original/img/2026/12/13/19/20/32/153194866_p10.png", "tags": {"artist": ["izawa_(bhive003)"], "copyright": ["kono_subarashii_sekai_ni_shukufuku_wo!"], "character": ["aqua_(konosuba)", "satou_kazuma"], "general": ["1boy", "1girl", "blush", "breasts", "brown_hair", "brown_shirt", "comic", "from_side", "grey_shirt", "hair_bun", "hug", "long_hair", "looking_at_another", "open_mouth", "shirt", "short_hair", "speech_bubble", "tears"], "meta": ["commentary_request", "highres", "translation_request"]}, "noteTitle": "『カズマさん？このあと、大事な話が…』", "note": "差分はこちら→<a href=\"https://www.fanbox.cc/@bhive003/posts/13095309\">fanbox.cc/@bhive003/posts/13095309<\/a><br><br>さてアクアの体重は何キロだったのでしょうか？", "score": 1, "favorites": 0, "related": [{"id": 12755717, "image": "https://cdn.donmai.us/360x360/27/0e/270ea1a9465d6f4f0617070a5d2af679.jpg", "alt": "kono subarashii sekai ni shukufuku wo! artwork by izawa_(bhive003)"}, {"id": 12755718, "image": "https://cdn.donmai.us/360x360/d0/e0/d0e08950b68ddd6389094f82be10dffb.jpg", "alt": "kono subarashii sekai ni shukufuku wo! artwork by izawa_(bhive003)"}, {"id": 12755720, "image": "https://cdn.donmai.us/360x360/90/34/90347d1f413edf2400bf1a7de23bacdb.jpg", "alt": "kono subarashii sekai ni shukufuku wo! artwork by izawa_(bhive003)"}, {"id": 12755721, "image": "https://cdn.donmai.us/360x360/08/62/08626ca2a28fe594868c0c9fa80d8cdc.jpg", "alt": "kono subarashii sekai ni shukufuku wo! artwork by izawa_(bhive003)"}, {"id": 12755722, "image": "https://cdn.donmai.us/360x360/eb/f6/ebf6ef87325e8c0e26699eae11fb7577.jpg", "alt": "kono subarashii sekai ni shukufuku wo! artwork by izawa_(bhive003)"}, {"id": 12755726, "image": "https://cdn.donmai.us/360x360/a1/fa/a1fad4acd60d7ef8b9d8a1cc91609523.jpg", "alt": "kono subarashii sekai ni shukufuku wo! artwork by izawa_(bhive003)"}, {"id": 12755727, "image": "https://cdn.donmai.us/360x360/63/09/6309a920874cbb05cb2bceeb29ae5f08.jpg", "alt": "kono subarashii sekai ni shukufuku wo! artwork by izawa_(bhive003)"}, {"id": 12755729, "image": "https://cdn.donmai.us/360x360/50/c9/50c9577b51693fc55346cee1fbe30830.jpg", "alt": "kono subarashii sekai ni shukufuku wo! artwork by izawa_(bhive003)"}, {"id": 12755731, "image": "https://cdn.donmai.us/360x360/c1/66/c1660c1ce0de2481359ff8931384b1cf.jpg", "alt": "kono subarashii sekai ni shukufuku wo! artwork by izawa_(bhive003)"}, {"id": 12755732, "image": "https://cdn.donmai.us/360x360/e7/b8/e7b88090821f5b473887e524594ab938.jpg", "alt": "kono subarashii sekai ni shukufuku wo! artwork by izawa_(bhive003)"}, {"id": 12755736, "image": "https://cdn.donmai.us/360x360/7c/e6/7ce63e5c13808c5fd337968d11888672.jpg", "alt": "kono subarashii sekai ni shukufuku wo! artwork by izawa_(bhive003)"}, {"id": 12755737, "image": "https://cdn.donmai.us/360x360/3c/13/3c1350580d4f98c6658dcc8676048ee1.jpg", "alt": "kono subarashii sekai ni shukufuku wo! artwork by izawa_(bhive003)"}, {"id": 12755738, "image": "https://cdn.donmai.us/360x360/01/70/01705a9338914955605a4e61eddaee39.jpg", "alt": "kono subarashii sekai ni shukufuku wo! artwork by izawa_(bhive003)"}, {"id": 12755739, "image": "https://cdn.donmai.us/360x360/a6/e2/a6e29544eafa883444ab453bab15edae.jpg", "alt": "kono subarashii sekai ni shukufuku wo! artwork by izawa_(bhive003)"}, {"id": 12755741, "image": "https://cdn.donmai.us/360x360/04/ab/04ab7d21bf8cb29f69ecb380ced968a5.jpg", "alt": "kono subarashii sekai ni shukufuku wo! artwork by izawa_(bhive003)"}, {"id": 12755743, "image": "https://cdn.donmai.us/360x360/d0/e0/d0e0162dd2dabf81a6cb2d030f1ee443.jpg", "alt": "kono subarashii sekai ni shukufuku wo! artwork by izawa_(bhive003)"}, {"id": 12755747, "image": "https://cdn.donmai.us/360x360/b9/6c/b96c8e1e5b1c8f7dbee4533e8b457068.jpg", "alt": "kono subarashii sekai ni shukufuku wo! artwork by izawa_(bhive003)"}]}];
+
+const home='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>';
+const chevron='<li aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></li>';
+const arrow='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h11v11M19 5 5 19"/></svg>';
+const groups={artist:'Artist',copyright:'Copyright',character:'Character',general:'General',meta:'Meta'};
+
+const crumbs=p=>`<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="#" aria-label="Home">${home}</a></li>${chevron}<li>Posts</li>${chevron}<li aria-current="page">${p.title}</li></ol></nav>`;
+// Long artist names break after an underscore.
+const title=p=>`<h1>${p.title.replaceAll('_','_<wbr>')}</h1>`;
+// Very tall images are not fitted to the window: they would be too narrow to see.
+const isTall=p=>p.h/p.w>2.5;
+const art=p=>`<a class="art${isTall(p)?' tall':''}" href="${p.original}" target="_blank" aria-label="Open the original image" style="--ratio:${p.w/p.h};aspect-ratio:${p.w}/${p.h};background-image:url('${p.preview}')"><img src="${p.image}" alt="${p.title}" width="${p.w}" height="${p.h}"></a>`;
+// Takes the place of the image, which is not in the page, so the browser does not load it.
+const warning=(p,heading,text,canShow)=>`<div class="art${isTall(p)?' tall':''}" style="--ratio:${p.w/p.h};aspect-ratio:${p.w}/${p.h}"></div><div class="warning"><h2>${heading}</h2><p>${text}</p><div class="actions"><button class="btn" type="button">Go back</button>${canShow?'<button class="btn" type="button" data-show>Show anyway</button>':''}</div></div>`;
+function stage(p){
+  // Danbooru gives no image for banned posts.
+  if(!p.image)return warning(p,'Image not available','This post is banned on Danbooru.',false);
+  // Only while the Rating filter is Safe.
+  if(['Questionable','Explicit'].includes(p.rating))return warning(p,`This post is rated ${p.rating}`,'Your Rating filter is set to Safe.',true);
+  return art(p);
+}
+// Parent first, then the children, oldest first. Already filtered by the Rating filter.
+const family=p=>p.related?`<nav class="family" aria-label="Related posts"><h2>Related posts<span>${p.related.length}</span></h2><ol>${p.related.map(q=>`<li><a href="#"${q.id===p.id?' aria-current="page"':''}><img src="${q.image}" alt="${q.alt}" loading="lazy"></a></li>`).join('')}</ol></nav>`:'';
+const tag=(name,group)=>`<li><a class="chip t-${group}" href="#">#${name}</a></li>`;
+const tagGroup=(p,group)=>p.tags[group].length?`<div class="group"><h3>${groups[group]}</h3><ul class="chips">${p.tags[group].map(name=>tag(name,group)).join('')}</ul></div>`:'';
+const tagGroups=(p,keys=Object.keys(groups))=>keys.map(key=>tagGroup(p,key)).join('');
+// The most common sites, with their subdomains. The rest say "View source".
+const sites={'x.com':'X','twitter.com':'X','postype.com':'Postype','tumblr.com':'Tumblr','nicovideo.jp':'Niconico','lofter.com':'Lofter','bilibili.com':'Bilibili','bsky.app':'Bluesky','xiaohongshu.com':'Rednote','rednote.com':'Rednote','deviantart.com':'DeviantArt','weibo.com':'Weibo','youtube.com':'YouTube','artstation.com':'ArtStation','fanbox.cc':'Fanbox'};
+function sourceLink(p){
+  // The source of a Pixiv post is the image file, which Pixiv blocks, so link to its page.
+  if(p.pixivId)return `<a class="ext" href="https://www.pixiv.net/artworks/${p.pixivId}" target="_blank">Pixiv${arrow}</a>`;
+  if(!/^https?:/.test(p.source))return p.source||'Unknown';
+  const site=new URL(p.source).host.split('.').slice(-2).join('.');
+  return `<a class="ext" href="${p.source}" target="_blank">${sites[site]??'source'}${arrow}</a>`;
+}
+const danbooruLink=p=>`<a class="ext" href="https://danbooru.donmai.us/posts/${p.id}" target="_blank">Danbooru${arrow}</a>`;
+const status=p=>`<span class="status${p.status==='Active'?'':' off'}">${p.status}</span>`;
+const info=p=>`<dl class="info"><dt>Score</dt><dd class="mono">${p.score.toLocaleString('en-US')}</dd><dt>Favorites</dt><dd class="mono">${p.favorites.toLocaleString('en-US')}</dd><dt>Rating</dt><dd>${p.rating}</dd><dt>Status</dt><dd>${status(p)}</dd><dt>ID</dt><dd class="mono">${p.id}</dd></dl>`;
+const note=p=>p.noteTitle||p.note?`<div class="note">${p.noteTitle?`<strong>${p.noteTitle}</strong>`:''}${p.note?`<p class="cut">${p.note}</p>`:''}</div>`:'';
+
+const shown=12;
+function cutGroup(p,group){
+  const names=p.tags[group];
+  if(names.length<=shown+3)return tagGroup(p,group);
+  return `<div class="group"><h3>${groups[group]}</h3><ul class="chips">${names.map((name,i)=>tag(name,group).replace('<li>',i<shown?'<li>':'<li hidden>')).join('')}<li><button class="all" type="button" data-all>Show all ${names.length}</button></li></ul></div>`;
+}
+const button=(link,primary)=>link.startsWith('<a')?link.replace('class="ext"',`class="btn${primary?' primary':''}"`).replace('>',link.includes('>source<')?'>View ':'>View on '):'';
+const layout=p=>`${crumbs(p)}<div class="split"><div class="media"><div class="stage">${stage(p)}</div>${family(p)}</div><div class="column"><div class="details">${title(p)}
+<div class="facts"><span>${p.date}</span><span class="mono">${p.size}</span>${p.file.split(' · ').map(part=>`<span>${part}</span>`).join('')}</div>
+<div class="actions">${button(sourceLink(p),true)}${button(danbooruLink(p))}</div>
+${note(p)?`<section class="said" aria-label="Artist commentary">${note(p)}</section>`:''}
+<section class="tags" aria-label="Tags">${Object.keys(groups).map(key=>cutGroup(p,key)).join('')}</section>
+<section class="about"><h2>Information</h2>${info(p)}</section></div></div></div>`;
+
+const page=document.getElementById('page'),proto=document.getElementById('proto');
+proto.innerHTML=`<select aria-label="Sample post">${posts.map((p,i)=>`<option value="${i}">${p.label}</option>`).join('')}</select>`;
+const select=proto.querySelector('select');
+const height=new ResizeObserver(([{target}])=>target.style.setProperty('--height',target.offsetHeight+'px'));
+// Remembers where the details are now, so they scroll on from there when the direction changes or a tag list opens.
+addEventListener('scroll',()=>{
+  const column=page.querySelector('.column');
+  column.style.setProperty('--offset',column.firstChild.getBoundingClientRect().top-column.getBoundingClientRect().top+'px');
+},{passive:true});
+const megabytes=p=>p.file.endsWith('MB')?parseFloat(p.file.split(' · ')[1]):0;
+// Swaps the 850px sample for the original. Large files wait for the button.
+function sharpen(p){
+  const img=page.querySelector('.stage img');
+  if(!img||p.image===p.original)return;
+  const load=async()=>{
+    const original=new Image();
+    original.src=p.original;
+    await original.decode();
+    img.src=p.original;
+  };
+  const limit=matchMedia('(width<40rem)').matches?1:5;
+  if(megabytes(p)<limit)return load().catch(()=>{});
+  const label=`Load original · ${p.file.split(' · ')[1]}`;
+  const button=Object.assign(document.createElement('button'),{className:'load',type:'button',textContent:label});
+  button.onclick=async()=>{
+    button.disabled=true;
+    button.textContent='Loading…';
+    try{await load();button.remove()}
+    catch{button.disabled=false;button.textContent='Couldn’t load. Try again'}
+  };
+  page.querySelector('.stage').append(button);
+}
+function show(i){
+  height.disconnect();
+  select.value=i;
+  page.innerHTML=layout(posts[i]);
+  height.observe(page.querySelector('.details'));
+  sharpen(posts[i]);
+  // The row opens at the current post.
+  const current=page.querySelector('.family [aria-current]');
+  if(current)current.closest('ol').scrollLeft=current.offsetLeft-current.closest('ol').clientWidth/2;
+  page.querySelectorAll('.cut').forEach(text=>{
+    if(text.scrollHeight<=text.clientHeight+1)return;
+    const button=Object.assign(document.createElement('button'),{className:'more',type:'button',textContent:'Show more'});
+    button.onclick=()=>{button.textContent=text.classList.toggle('cut')?'Show more':'Show less'};
+    text.after(button);
+  });
+}
+select.onchange=()=>{history.replaceState(null,'','#'+select.value);show(+select.value);scrollTo(0,0)};
+document.querySelector('.theme').onclick=()=>document.documentElement.classList.toggle('dark');
+document.addEventListener('click',e=>{
+  if(e.target.closest('a[href="#"]'))e.preventDefault();
+  if(e.target.closest('[data-show]')){page.querySelector('.stage').innerHTML=art(posts[select.value]);sharpen(posts[select.value])}
+  const all=e.target.closest('[data-all]');
+  if(all){all.closest('.group').querySelectorAll('[hidden]').forEach(x=>x.hidden=false);all.remove()}
+});
+show(posts[+location.hash.slice(1)]?+location.hash.slice(1):0);
+</script>
+</body>
+</html>
