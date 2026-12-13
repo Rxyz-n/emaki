@@ -31,13 +31,19 @@ function uniquePosts({ pages }: { pages: FeedPage[] }): Post[] {
   return [...new Map(posts.map((post) => [post.id, post])).values()];
 }
 
-function EmptyFeed({ rating, type }: PostFilter) {
+function EmptyFeed({ rating, type, page }: PostFilter & { page?: number }) {
   const [resetting, startTransition] = useTransition();
-  const filtered = rating !== "safe" || type !== "all";
+  // Past the last page the filters are not the reason.
+  const pastEnd = page !== undefined && page > 1;
+  const filtered = !pastEnd && (rating !== "safe" || type !== "all");
   return (
     <div role="status" className="flex flex-col items-center gap-3 py-8">
       <p className="text-muted-foreground">
-        {filtered ? "No posts match your filters." : "No posts yet."}
+        {pastEnd
+          ? "No posts on this page."
+          : filtered
+            ? "No posts match your filters."
+            : "No posts yet."}
       </p>
       {filtered && (
         <Button
@@ -57,20 +63,26 @@ function EmptyFeed({ rating, type }: PostFilter) {
 
 const loadError = "Couldn’t load posts.";
 
-/** `firstPage` resolves to null if the server could not load it: the browser then tries itself. */
+/**
+ * `page`: shows only that page. Without it, scrolling down loads more.
+ * `firstPage` resolves to null if the server could not load it: the browser then tries itself.
+ */
 export function Feed({
   tab,
   rating,
   type,
   tag,
+  page,
   layout,
   firstPage,
 }: PostQuery & {
   tab: FeedTab;
+  page?: number;
   layout: FeedLayout;
   firstPage: Promise<FeedPage | null>;
 }) {
   const initialPage = use(firstPage);
+  const startPage = page ? `${page}` : null;
   const {
     data: posts,
     isError,
@@ -80,13 +92,13 @@ export function Feed({
     fetchNextPage,
     refetch,
   } = useInfiniteQuery({
-    queryKey: ["feed", tab, rating, type, tag],
+    queryKey: ["feed", tab, rating, type, tag, page],
     queryFn: ({ pageParam }) =>
       fetchFeedPage(tab, pageParam, { rating, type, tag }),
-    initialPageParam: null as string | null,
-    getNextPageParam: (lastPage) => lastPage.nextPage,
+    initialPageParam: startPage,
+    getNextPageParam: (lastPage) => (page ? null : lastPage.nextPage),
     initialData: initialPage
-      ? { pages: [initialPage], pageParams: [null] }
+      ? { pages: [initialPage], pageParams: [startPage] }
       : undefined,
     select: uniquePosts,
     // A refetch could reorder posts that masonic has already placed.
@@ -97,7 +109,8 @@ export function Feed({
   if (!posts && isError)
     return <LoadError message={loadError} onRetry={() => refetch()} />;
   if (!posts) return <FeedPlaceholder layout={layout} />;
-  if (posts.length === 0) return <EmptyFeed rating={rating} type={type} />;
+  if (posts.length === 0)
+    return <EmptyFeed rating={rating} type={type} page={page} />;
 
   const loadMore = () => {
     if (hasNextPage && !isFetching && !isError) fetchNextPage();

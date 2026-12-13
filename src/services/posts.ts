@@ -2,7 +2,7 @@ import "server-only";
 
 import { cacheLife } from "next/cache";
 
-import type { PostFilter, Rating } from "@/lib/advanced-config";
+import type { FeedPaging, PostFilter, Rating } from "@/lib/advanced-config";
 
 import { api, lastFullDay } from "./api";
 
@@ -80,12 +80,28 @@ const typeTags = {
   video: "filetype:mp4,webm",
 };
 
+const pageSize = 40;
+// Danbooru answers with an error after this page.
+const maxPage = 1000;
+
 // Danbooru drops `order:` when given a `b<id>` cursor, so only New can use one.
-const pageNumber = /^[1-9]\d{0,2}$/;
+// Infinite scroll needs it there: new posts would shift numbered pages.
+const pageNumber = /^(?:[1-9]\d{0,2}|1000)$/;
 const idCursor = /^b\d{1,10}$/;
 
 export function isFeedPageParam(tab: FeedTab, page: string) {
-  return (tab === "new" ? idCursor : pageNumber).test(page);
+  return pageNumber.test(page) || (tab === "new" && idCursor.test(page));
+}
+
+/** The page in the URL, or 1 if it is not valid. Infinite scroll has no pages, so it ignores the URL. */
+export function parsePage(
+  paging: FeedPaging,
+  value: unknown,
+): number | undefined {
+  if (paging === "infinite") return undefined;
+  return typeof value === "string" && pageNumber.test(value)
+    ? Number(value)
+    : 1;
 }
 
 /** False for anything but a single search term: a tag like `rating:e or` would undo the rating filter. */
@@ -116,25 +132,48 @@ function toPost(post: ApiPost): Post[] {
   ];
 }
 
-/** `page`: the previous page's `nextPage`, or null for the first page. */
+function searchTags(tab: FeedTab, { rating, type, tag }: PostQuery) {
+  return [tag, feedTags[tab](), ratingTags[rating], typeTags[type]]
+    .filter(Boolean)
+    .join(" ");
+}
+
+/** `page`: a page number, the previous page's `nextPage`, or null for the first page. */
 export async function getFeedPage(
   tab: FeedTab,
   page: string | null,
-  { rating, type, tag }: PostQuery,
+  query: PostQuery,
 ): Promise<FeedPage> {
   "use cache";
   cacheLife("minutes");
 
-  const tags = [tag, feedTags[tab](), ratingTags[rating], typeTags[type]]
-    .filter(Boolean)
-    .join(" ");
-  const params = new URLSearchParams({ tags, limit: "40" });
+  const params = new URLSearchParams({
+    tags: searchTags(tab, query),
+    limit: `${pageSize}`,
+  });
   if (page) params.set("page", page);
   const posts = await api<ApiPost[]>("/posts.json", params);
 
   const last = posts.at(-1);
   const nextPage = tab === "new" ? `b${last?.id}` : `${Number(page ?? 1) + 1}`;
   return { posts: posts.flatMap(toPost), nextPage: last ? nextPage : null };
+}
+
+/** The number of the last page, at least 1. */
+export async function getLastPage(
+  tab: FeedTab,
+  query: PostQuery,
+): Promise<number> {
+  "use cache";
+  cacheLife("hours");
+
+  const { counts } = await api<{ counts: { posts: number | null } }>(
+    "/counts/posts.json",
+    new URLSearchParams({ tags: searchTags(tab, query) }),
+  );
+  // Danbooru gives up counting searches with very many posts, such as `1girl`.
+  if (counts.posts === null) return maxPage;
+  return Math.min(Math.max(Math.ceil(counts.posts / pageSize), 1), maxPage);
 }
 
 /** The 10 best posts of the last full day. */

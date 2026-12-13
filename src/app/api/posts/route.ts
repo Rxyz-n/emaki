@@ -6,7 +6,7 @@ import {
   isTag,
 } from "@/services/posts";
 
-/** Feed pages for infinite scroll: `?tab=<FeedTab>&page=<nextPage>&rating=safe&type=all&tag=<tag>`. */
+/** Feed pages for infinite scroll, and for Pages when the server could not load one: `?tab=<FeedTab>&page=<nextPage>&rating=safe&type=all&tag=<tag>`. */
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const tab = feedTabs.find((tab) => tab === params.get("tab"));

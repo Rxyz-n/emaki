@@ -15,9 +15,9 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FeedSection } from "@/components/widget/feed-section";
-import { getFilter, getLayout } from "@/lib/advanced-config";
+import { getFilter, getLayout, getPaging } from "@/lib/advanced-config";
 import { decodeTag } from "@/lib/utils";
-import { getFeedPage, isTag } from "@/services/posts";
+import { getFeedPage, isTag, parsePage } from "@/services/posts";
 import { getPostCount, getTagDescription } from "@/services/tags";
 
 import { RelatedTags } from "./related-tags";
@@ -52,18 +52,21 @@ async function Description({ tag }: { tag: string }) {
   });
   if (!description) return null;
   return (
-    <p className="mt-3 line-clamp-2 max-w-3xl wrap-anywhere">{description}</p>
+    <p className="mt-3 line-clamp-3 max-w-3xl wrap-anywhere">{description}</p>
   );
 }
 
 async function TagContent({ params, searchParams }: Props) {
-  const [tag, { tab }, filter, layout] = await Promise.all([
-    getTag(params),
-    searchParams,
-    getFilter(),
-    getLayout(),
-  ]);
+  const [tag, { tab, page: pageParam }, filter, layout, paging] =
+    await Promise.all([
+      getTag(params),
+      searchParams,
+      getFilter(),
+      getLayout(),
+      getPaging(),
+    ]);
   const isNew = tab === "new";
+  const page = parsePage(paging, pageParam);
   const feedTab = isNew ? "new" : "top-all";
   const query = { ...filter, tag };
   const href = `/tags/${encodeURIComponent(tag)}`;
@@ -108,10 +111,14 @@ async function TagContent({ params, searchParams }: Props) {
         tab={feedTab}
         query={query}
         layout={layout}
-        firstPage={getFeedPage(feedTab, null, query).catch((error) => {
-          console.error(error);
-          return null;
-        })}
+        paging={paging}
+        page={page}
+        firstPage={getFeedPage(feedTab, page ? `${page}` : null, query).catch(
+          (error) => {
+            console.error(error);
+            return null;
+          },
+        )}
       />
     </>
   );

@@ -5,13 +5,13 @@ import { redirect, RedirectType } from "next/navigation";
 
 import {
   parseFeedLayout,
+  parseFeedPaging,
   parsePostType,
   parseRating,
   type FeedLayout,
+  type FeedPaging,
   type PostFilter,
 } from "@/lib/advanced-config";
-
-import { homeHref, parseHomeView, type HomeView } from "./view";
 
 async function saveCookie(name: string, value: string) {
   const cookieStore = await cookies();
@@ -23,15 +23,27 @@ async function saveCookie(name: string, value: string) {
   });
 }
 
-/** `view`: only when the period changed. It is in the URL, so saving it opens that URL. */
+/** Any address works as the base: only a link to another site replaces it. */
+function isLocal(href: string) {
+  const base = "http://localhost";
+  return new URL(href, base).origin === base;
+}
+
+/** `href`: the page to open after saving. Without it, the current page reloads its data. */
 export async function saveOptions(
-  { rating, type, layout }: PostFilter & { layout: FeedLayout },
-  view?: HomeView,
+  {
+    rating,
+    type,
+    layout,
+    paging,
+  }: PostFilter & { layout: FeedLayout; paging: FeedPaging },
+  href?: string,
 ) {
   await saveCookie("rating", parseRating(rating));
   await saveCookie("type", parsePostType(type));
   await saveCookie("layout", parseFeedLayout(layout));
-  if (view) redirect(homeHref(parseHomeView(view)), RedirectType.replace);
+  await saveCookie("paging", parseFeedPaging(paging));
+  if (href && isLocal(href)) redirect(href, RedirectType.replace);
 }
 
 /** Without their cookies, rating and type fall back to Safe and All. */

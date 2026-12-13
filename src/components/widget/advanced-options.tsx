@@ -3,7 +3,7 @@
 import { startTransition, useState } from "react";
 
 import { saveOptions } from "@/app/(home)/actions";
-import type { HomeView, Period } from "@/app/(home)/view";
+import { homeHref, type HomeView, type Period } from "@/app/(home)/view";
 import { Filter } from "@/components/icons";
 import {
   Popover,
@@ -13,15 +13,21 @@ import {
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { SegmentedControl } from "@/components/widget/segmented-control";
-import type { FeedLayout, PostFilter } from "@/lib/advanced-config";
+import type { FeedLayout, FeedPaging, PostFilter } from "@/lib/advanced-config";
+import { pageHref } from "@/lib/utils";
 
-type Options = PostFilter & { layout: FeedLayout; period: Period };
+type Options = PostFilter & {
+  layout: FeedLayout;
+  paging: FeedPaging;
+  period: Period;
+};
 
 const defaults: Options = {
   period: "day",
   rating: "safe",
   type: "all",
   layout: "masonry",
+  paging: "infinite",
 };
 
 function isSame(a: Options, b: Options) {
@@ -29,7 +35,8 @@ function isSame(a: Options, b: Options) {
     a.period === b.period &&
     a.rating === b.rating &&
     a.type === b.type &&
-    a.layout === b.layout
+    a.layout === b.layout &&
+    a.paging === b.paging
   );
 }
 
@@ -100,13 +107,13 @@ function OptionsForm({
           { value: "grid", label: "Grid" },
         ]}
       />
-      {/* TODO: build Pages, and save this choice in a cookie too. */}
       <SegmentedControl
         label="Paging"
-        defaultValue="infinite"
+        defaultValue={saved.paging}
+        onValueChange={(paging) => setDraft({ ...draft, paging })}
         options={[
           { value: "infinite", label: "Infinite" },
-          { value: "pages", label: "Pages", disabled: true },
+          { value: "pages", label: "Pages" },
         ]}
       />
       <div className="flex justify-end gap-2 pt-1">
@@ -130,17 +137,24 @@ function OptionsForm({
 
 /**
  * What the feed contains (period, rating, type), then how it is shown (layout, paging).
- * `view`: only on the home page, for the period of the Top tab.
+ * `href`: the first page of the feed. `view`: only on the home page, for the period of the Top tab.
  */
 export function AdvancedOptions({
   rating,
   type,
   layout,
+  paging,
+  href,
   view,
-}: PostFilter & { layout: FeedLayout; view?: HomeView }) {
+}: PostFilter & {
+  layout: FeedLayout;
+  paging: FeedPaging;
+  href: string;
+  view?: HomeView;
+}) {
   const [open, setOpen] = useState(false);
   const period = view?.period ?? defaults.period;
-  const saved = { period, rating, type, layout };
+  const saved = { period, rating, type, layout, paging };
   const isTop = view?.tab === "top";
   const filtered =
     rating !== defaults.rating ||
@@ -151,13 +165,13 @@ export function AdvancedOptions({
     setOpen(false);
     if (isSame(options, saved)) return;
     const { period: newPeriod, ...rest } = options;
+    // Another layout shows the same posts. Any other change is a new list, so it starts at page 1.
+    const samePosts = isSame({ ...options, layout }, saved);
+    // The redirect only scrolls if the URL changes.
+    if (!samePosts) document.getElementById("feed")?.scrollIntoView();
+    const newHref = view ? homeHref({ ...view, period: newPeriod }) : href;
     startTransition(() =>
-      saveOptions(
-        rest,
-        view && newPeriod !== period
-          ? { ...view, period: newPeriod }
-          : undefined,
-      ),
+      saveOptions(rest, samePosts ? undefined : pageHref(newHref, 1)),
     );
   };
 

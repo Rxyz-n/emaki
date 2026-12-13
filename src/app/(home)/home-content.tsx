@@ -1,8 +1,8 @@
 import { use } from "react";
 
 import { FeedSection } from "@/components/widget/feed-section";
-import type { FeedLayout, PostFilter } from "@/lib/advanced-config";
-import type { FeedPage } from "@/services/posts";
+import type { FeedLayout, FeedPaging, PostFilter } from "@/lib/advanced-config";
+import { parsePage, type FeedPage } from "@/services/posts";
 
 import { Ranking } from "./ranking";
 import { TrendingTags } from "./trending-tags";
@@ -15,15 +15,18 @@ export function HomeContent({
   searchParams,
   filter: filterPromise,
   layout: layoutPromise,
+  paging: pagingPromise,
   firstPage,
 }: Partial<Pick<PageProps<"/">, "searchParams">> & {
   filter?: Promise<PostFilter>;
   layout?: Promise<FeedLayout>;
+  paging?: Promise<FeedPaging>;
   firstPage?: Promise<FeedPage | null>;
 }) {
   const view = searchParams && parseHomeView(use(searchParams));
   const filter = filterPromise && use(filterPromise);
   const layout = layoutPromise && use(layoutPromise);
+  const paging = pagingPromise && use(pagingPromise);
 
   return (
     <>
@@ -34,7 +37,7 @@ export function HomeContent({
         <Ranking rating={filter.rating} />
       )}
 
-      {view && filter && layout && firstPage && (
+      {view && filter && layout && paging && firstPage && (
         <FeedSection
           links={tabs.map((tab) => ({
             label: tabLabels[tab],
@@ -44,6 +47,8 @@ export function HomeContent({
           tab={feedTab(view)}
           query={filter}
           layout={layout}
+          paging={paging}
+          page={parsePage(paging, use(searchParams).page)}
           view={view}
           firstPage={firstPage}
         />

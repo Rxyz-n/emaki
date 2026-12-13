@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { decodeTag, dtextIntro, formatDuration } from "./utils";
+import {
+  decodeTag,
+  dtextIntro,
+  formatDuration,
+  pageHref,
+  pageItems,
+} from "./utils";
 
 describe("formatDuration", () => {
   it.each([
@@ -57,5 +63,37 @@ describe("dtextIntro", () => {
   it("is empty when the page does not start with text", () => {
     for (const body of ["", "h4. Characters\n* [[A]]", "* [[A]]", "!post #1"])
       expect(dtextIntro(body)).toBe("");
+  });
+});
+
+describe("pageHref", () => {
+  it("adds the page to the view's other params, and opens at the feed", () => {
+    expect(pageHref("/", 3)).toBe("/?page=3#feed");
+    expect(pageHref("/tags/a%2Fb?tab=new", 3)).toBe(
+      "/tags/a%2Fb?tab=new&page=3#feed",
+    );
+  });
+
+  it("leaves page 1 out", () => {
+    expect(pageHref("/?tab=new", 1)).toBe("/?tab=new#feed");
+  });
+});
+
+describe("pageItems", () => {
+  it.each([
+    [1, 1, [1]],
+    [2, 7, [1, 2, 3, 4, 5, 6, 7]],
+    [1, 156, [1, 2, 3, 4, 5, "…", 156]],
+    [4, 156, [1, 2, 3, 4, 5, "…", 156]],
+    [5, 156, [1, "…", 4, 5, 6, "…", 156]],
+    [152, 156, [1, "…", 151, 152, 153, "…", 156]],
+    [153, 156, [1, "…", 152, 153, 154, 155, 156]],
+    [156, 156, [1, "…", 152, 153, 154, 155, 156]],
+  ])("on page %i of %i", (page, lastPage, items) => {
+    expect(pageItems(page, lastPage)).toEqual(items);
+  });
+
+  it("shows the last pages when the page is past the end", () => {
+    expect(pageItems(500, 156)).toEqual([1, "…", 152, 153, 154, 155, 156]);
   });
 });

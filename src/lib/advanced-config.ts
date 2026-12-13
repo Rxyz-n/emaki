@@ -5,11 +5,13 @@ import { cookies } from "next/headers";
 export const ratings = ["all", "safe", "nsfw"] as const;
 export const postTypes = ["all", "image", "video"] as const;
 export const feedLayouts = ["masonry", "grid"] as const;
+export const feedPagings = ["infinite", "pages"] as const;
 
 export type Rating = (typeof ratings)[number];
 export type PostType = (typeof postTypes)[number];
 export type PostFilter = { rating: Rating; type: PostType };
 export type FeedLayout = (typeof feedLayouts)[number];
+export type FeedPaging = (typeof feedPagings)[number];
 
 /** Unknown or missing values fall back to Safe. */
 export function parseRating(value: unknown): Rating {
@@ -26,6 +28,11 @@ export function parseFeedLayout(value: unknown): FeedLayout {
   return feedLayouts.find((layout) => layout === value) ?? "masonry";
 }
 
+/** Unknown or missing values fall back to Infinite. */
+export function parseFeedPaging(value: unknown): FeedPaging {
+  return feedPagings.find((paging) => paging === value) ?? "infinite";
+}
+
 export async function getFilter(): Promise<PostFilter> {
   const cookieStore = await cookies();
   return {
@@ -36,4 +43,8 @@ export async function getFilter(): Promise<PostFilter> {
 
 export async function getLayout(): Promise<FeedLayout> {
   return parseFeedLayout((await cookies()).get("layout")?.value);
+}
+
+export async function getPaging(): Promise<FeedPaging> {
+  return parseFeedPaging((await cookies()).get("paging")?.value);
 }

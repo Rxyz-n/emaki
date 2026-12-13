@@ -27,6 +27,13 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+} from "@/components/ui/pagination";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -288,6 +295,30 @@ export default function UiPage({ searchParams }: PageProps<"/ui">) {
             </Example>
           ))}
         </div>
+      </Section>
+
+      <Section title="Pagination">
+        <Example label="default">
+          <Pagination>
+            <PaginationContent>
+              {[1, 2, 3].map((page) => (
+                <PaginationItem key={page}>
+                  <PaginationLink asChild isActive={page === 2}>
+                    <Link href="/ui">{page}</Link>
+                  </PaginationLink>
+                </PaginationItem>
+              ))}
+              <PaginationItem>
+                <PaginationEllipsis />
+              </PaginationItem>
+              <PaginationItem>
+                <PaginationLink asChild>
+                  <Link href="/ui">1000</Link>
+                </PaginationLink>
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
+        </Example>
       </Section>
 
       <Section title="Popover">

@@ -24,12 +24,16 @@ const masonryRatios = [
   "2/3",
 ];
 
+/**
+ * About as tall as a page of posts. If it were shorter than the window, what is below the feed would come
+ * into view, and the browser would scroll down with it when the posts load.
+ */
 export function FeedPlaceholder({ layout }: { layout: FeedLayout }) {
   if (layout === "masonry") {
     return (
       // CSS columns pick the same number and width of columns as masonic.
       <div className="columns-[5_12.5rem] gap-4 [@media(width<=30rem)]:columns-2 [@media(width<=30rem)]:gap-3">
-        {masonryRatios.map((aspectRatio, index) => (
+        {[...masonryRatios, ...masonryRatios].map((aspectRatio, index) => (
           <div
             key={index}
             style={{ aspectRatio }}
@@ -44,7 +48,7 @@ export function FeedPlaceholder({ layout }: { layout: FeedLayout }) {
 
   return (
     <div className={gridClass}>
-      {Array.from({ length: 10 }, (_, index) => (
+      {Array.from({ length: 40 }, (_, index) => (
         <Skeleton key={index} className="aspect-square rounded-2xl" />
       ))}
     </div>

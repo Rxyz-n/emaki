@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getDailyRanking, getFeedPage, isFeedPageParam, isTag } from "./posts";
+import {
+  getDailyRanking,
+  getFeedPage,
+  getLastPage,
+  isFeedPageParam,
+  isTag,
+  parsePage,
+} from "./posts";
 
 // cacheLife only works inside the Next.js runtime.
 vi.mock("next/cache", () => ({ cacheLife: vi.fn() }));
@@ -235,17 +242,66 @@ describe("getDailyRanking", () => {
 });
 
 describe("isFeedPageParam", () => {
-  it("accepts each tab's own format only", () => {
+  it("accepts page numbers everywhere, and id cursors on New only", () => {
     expect(isFeedPageParam("hot", "2")).toBe(true);
     expect(isFeedPageParam("top-week", "2")).toBe(true);
     expect(isFeedPageParam("top-all", "2")).toBe(true);
     expect(isFeedPageParam("new", "b123")).toBe(true);
     expect(isFeedPageParam("hot", "b123")).toBe(false);
-    expect(isFeedPageParam("new", "2")).toBe(false);
+    expect(isFeedPageParam("new", "2")).toBe(true);
+    expect(isFeedPageParam("hot", "1000")).toBe(true);
     for (const page of ["", "0", "-1", "1001", "b", "2&tags=x"]) {
       expect(isFeedPageParam("hot", page)).toBe(false);
       expect(isFeedPageParam("new", page)).toBe(false);
     }
+  });
+});
+
+describe("parsePage", () => {
+  it("reads the page number", () => {
+    expect(parsePage("pages", "3")).toBe(3);
+    expect(parsePage("pages", "1000")).toBe(1000);
+  });
+
+  it("falls back to page 1", () => {
+    for (const page of [undefined, "", "0", "1001", "b123", "x", ["2", "3"]])
+      expect(parsePage("pages", page)).toBe(1);
+  });
+
+  it("ignores the page in infinite scroll", () => {
+    expect(parsePage("infinite", "3")).toBeUndefined();
+  });
+});
+
+describe("getLastPage", () => {
+  const lastPage = (posts: number | null) => {
+    fetchMock.mockResolvedValue(Response.json({ counts: { posts } }));
+    return getLastPage("hot", { rating: "nsfw", type: "video", tag: "miku" });
+  };
+
+  it("counts the posts that the feed shows", async () => {
+    await lastPage(1);
+    expect(String(fetchMock.mock.calls[0][0])).toContain("/counts/posts.json");
+    expect(requestedParams().get("tags")).toBe(
+      "miku order:rank rating:q,e filetype:mp4,webm",
+    );
+  });
+
+  it.each([
+    [0, 1],
+    [40, 1],
+    [41, 2],
+    [6240, 156],
+  ])("puts %i posts on %i pages", async (posts, pages) => {
+    expect(await lastPage(posts)).toBe(pages);
+  });
+
+  it("stops at page 1000, where Danbooru stops", async () => {
+    expect(await lastPage(4_726_914)).toBe(1000);
+  });
+
+  it("assumes every page exists when there are too many posts to count", async () => {
+    expect(await lastPage(null)).toBe(1000);
   });
 });
 
