@@ -86,9 +86,22 @@ describe("getPostCount", () => {
     );
   });
 
-  it("is 0 for a tag that does not exist", async () => {
+  it("is null for a tag that does not exist", async () => {
     fetchMock.mockResolvedValue(Response.json([]));
-    expect(await getPostCount("no_such_tag")).toBe(0);
+    expect(await getPostCount("no_such_tag")).toBeNull();
+  });
+
+  it("is 0 for an old name of a tag", async () => {
+    fetchMock.mockResolvedValue(Response.json([{ post_count: 0 }]));
+    expect(await getPostCount("sgr_jj")).toBe(0);
+  });
+
+  it("asks in lower case, the only one that Danbooru finds here", async () => {
+    fetchMock.mockResolvedValue(Response.json([{ post_count: 151153 }]));
+    await getPostCount("Hatsune_Miku");
+    expect(requestedUrl(0).searchParams.get("search[name]")).toBe(
+      "hatsune_miku",
+    );
   });
 });
 

@@ -32,6 +32,9 @@ type Props = PageProps<"/tags/[tag]">;
 async function getTag(params: Props["params"]) {
   const tag = decodeTag((await params).tag);
   if (!isTag(tag)) notFound();
+  // If the count can't be loaded, the tag may still exist. `PostCount` logs the error.
+  const count = await getPostCount(tag).catch(() => undefined);
+  if (count === null) notFound();
   return tag;
 }
 
@@ -73,7 +76,8 @@ async function TagContent({ params, searchParams }: Props) {
   const isNew = tab === "new";
   const page = parsePage(paging, pageParam);
   // If the count can't be loaded, `PostCount` logs it.
-  const isHuge = (await getPostCount(tag).catch(() => 0)) > maxSortedPosts;
+  const count = await getPostCount(tag).catch(() => null);
+  const isHuge = count !== null && count > maxSortedPosts;
   const feedTab = isNew ? "new" : isHuge ? "top-month" : "top-all";
   const query = { ...filter, tag };
   const href = `/tags/${encodeURIComponent(tag)}`;

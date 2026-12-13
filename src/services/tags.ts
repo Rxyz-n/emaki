@@ -83,16 +83,20 @@ export async function getRelatedTags(tag: string): Promise<Tag[]> {
     }));
 }
 
-/** How many posts have this tag, in every rating. */
-export async function getPostCount(tag: string): Promise<number> {
+/** How many posts have this tag, in every rating. Null if there is no such tag. Old names of a tag exist, with 0 posts. */
+export async function getPostCount(tag: string): Promise<number | null> {
   "use cache";
   cacheLife("hours");
 
   const tags = await api<{ post_count: number }[]>(
     "/tags.json",
-    new URLSearchParams({ "search[name]": tag, only: "post_count" }),
+    new URLSearchParams({
+      // Unlike the search for posts, this one does not ignore case.
+      "search[name]": tag.toLowerCase(),
+      only: "post_count",
+    }),
   );
-  return tags[0]?.post_count ?? 0;
+  return tags[0]?.post_count ?? null;
 }
 
 /** Like `getPostCount`, for many tags at once. Tags that do not exist are left out. */
