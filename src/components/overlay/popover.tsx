@@ -22,6 +22,13 @@ export function PopoverTrigger(
   return <PopoverPrimitive.Trigger data-slot="popover-trigger" {...props} />;
 }
 
+/** What the popover opens next to, when that is not a button that opens it. */
+export function PopoverAnchor(
+  props: ComponentProps<typeof PopoverPrimitive.Anchor>,
+) {
+  return <PopoverPrimitive.Anchor data-slot="popover-anchor" {...props} />;
+}
+
 /** As wide as its content. Needs an `aria-label` or `aria-labelledby`. */
 export function PopoverContent({
   className,

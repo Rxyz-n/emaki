@@ -4,6 +4,7 @@ import {
   getPostCount,
   getRelatedTags,
   getTagDescription,
+  getTagSuggestions,
   getTrendingTags,
 } from "./tags";
 
@@ -152,5 +153,41 @@ describe("getRelatedTags", () => {
   it("is empty for a tag that does not exist", async () => {
     fetchMock.mockResolvedValue(related([]));
     expect(await getRelatedTags("no_such_tag")).toEqual([]);
+  });
+});
+
+describe("getTagSuggestions", () => {
+  it("returns tags of every category, in Danbooru's order", async () => {
+    const tag = (name: string, category: number) => ({
+      type: "tag-word",
+      value: name,
+      tag: { name, category, post_count: 5 },
+    });
+    fetchMock.mockResolvedValue(
+      Response.json([
+        tag("solo", 0),
+        tag("wlop", 1),
+        tag("vocaloid", 3),
+        tag("hatsune_miku", 4),
+        tag("highres", 5),
+      ]),
+    );
+    expect(await getTagSuggestions("blue arch")).toEqual([
+      { name: "solo", category: "general", postCount: 5 },
+      { name: "wlop", category: "artist", postCount: 5 },
+      { name: "vocaloid", category: "copyright", postCount: 5 },
+      { name: "hatsune_miku", category: "character", postCount: 5 },
+      { name: "highres", category: "meta", postCount: 5 },
+    ]);
+    expect(requestedUrl(0).searchParams.get("search[query]")).toBe("blue arch");
+  });
+
+  it("leaves out search syntax such as rating:explicit", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json([
+        { type: "static", label: "explicit", value: "rating:explicit" },
+      ]),
+    );
+    expect(await getTagSuggestions("rating:")).toEqual([]);
   });
 });

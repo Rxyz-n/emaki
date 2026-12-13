@@ -13,6 +13,11 @@ export type Tag = {
   postCount: number;
 };
 
+/** Unlike `Tag`, of any category. */
+export type TagSuggestion = Omit<Tag, "category"> & {
+  category: Tag["category"] | "general" | "artist" | "meta";
+};
+
 // The other categories are left out: the popular general tags are nearly all explicit.
 const categories: Record<number, Tag["category"]> = {
   3: "copyright",
@@ -101,4 +106,42 @@ export async function getTagDescription(tag: string): Promise<string> {
   );
   const page = pages.at(0);
   return page && !page.is_deleted ? dtextIntro(page.body) : "";
+}
+
+const suggestionCategories: Record<number, TagSuggestion["category"]> = {
+  ...categories,
+  0: "general",
+  1: "artist",
+  5: "meta",
+};
+
+/** Up to 10 tags that match the text, best first. Also finds Japanese names, and includes NSFW tags. */
+export async function getTagSuggestions(
+  text: string,
+): Promise<TagSuggestion[]> {
+  "use cache";
+  cacheLife("hours");
+
+  const suggestions = await api<
+    { tag?: { name: string; category: number; post_count: number } }[]
+  >(
+    "/autocomplete.json",
+    new URLSearchParams({
+      "search[query]": text,
+      "search[type]": "tag_query",
+      limit: "10",
+    }),
+  );
+  // Search syntax such as `rating:explicit` comes without a tag.
+  return suggestions.flatMap(({ tag }) =>
+    tag
+      ? [
+          {
+            name: tag.name,
+            category: suggestionCategories[tag.category],
+            postCount: tag.post_count,
+          },
+        ]
+      : [],
+  );
 }

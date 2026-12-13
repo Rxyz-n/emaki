@@ -12,6 +12,9 @@ export function formatDuration(seconds: number) {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
+/** Danbooru has no longer tags. */
+export const maxTagLength = 170;
+
 /** Next.js gives the `tag` param both encoded and already decoded, within one request. */
 export function decodeTag(param: string) {
   try {

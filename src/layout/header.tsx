@@ -1,12 +1,8 @@
 import Link from "next/link";
 
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@/components/form/input-group";
-import { Search } from "@/components/icons";
 import { ThemeSwitcher } from "@/components/widget/theme-switcher";
+
+import { TagSearch } from "./tag-search";
 
 /** Shown on every page by the root layout. Each page has its own `h1`. */
 export function Header() {
@@ -20,18 +16,8 @@ export function Header() {
         Emaki
       </Link>
       {/* Phones: the search box takes its own row under the logo and the theme switcher. */}
-      <div role="search" className="max-sm:order-last max-sm:col-span-2">
-        <InputGroup className="h-11">
-          <InputGroupInput
-            type="search"
-            aria-label="Search by tag"
-            placeholder="Search tags, artists…"
-            className="h-full"
-          />
-          <InputGroupAddon>
-            <Search className="size-4.5" />
-          </InputGroupAddon>
-        </InputGroup>
+      <div className="max-sm:order-last max-sm:col-span-2">
+        <TagSearch />
       </div>
       <div className="justify-self-end">
         <ThemeSwitcher />
