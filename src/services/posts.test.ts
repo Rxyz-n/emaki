@@ -174,7 +174,6 @@ describe("getFeedPage", () => {
         image_height: 2501,
         media_asset: withVariants("sample", "original"),
       });
-      expect(post.isTall).toBe(true);
       expect(post.imageUrl).toBe("https://cdn.donmai.us/sample");
     });
 
@@ -191,8 +190,12 @@ describe("getFeedPage", () => {
         image_height: 2500,
         media_asset: withVariants("sample", "original"),
       });
-      expect(post.isTall).toBe(false);
       expect(post.imageUrl).toBe(small);
+    });
+
+    it("marks posts over 3 times as tall as wide", async () => {
+      expect((await load({ image_height: 3001 })).isTall).toBe(true);
+      expect((await load({ image_height: 3000 })).isTall).toBe(false);
     });
 
     it("keeps 720x720 when the post moves, because the larger files are not images", async () => {
@@ -201,7 +204,6 @@ describe("getFeedPage", () => {
         file_ext: "mp4",
         media_asset: { ...withVariants("original"), duration: 3 },
       });
-      expect(post.isTall).toBe(true);
       expect(post.imageUrl).toBe(small);
     });
   });

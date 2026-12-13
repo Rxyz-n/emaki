@@ -21,7 +21,7 @@ export function PostCard({
   const shape = square
     ? "aspect-square bg-top object-cover object-top"
     : post.isTall
-      ? "aspect-[2/5] bg-top object-cover object-top"
+      ? "aspect-[1/3] bg-top object-cover object-top"
       : "";
   const title = `${post.copyright} artwork by ${post.artist}`.trim();
   return (
