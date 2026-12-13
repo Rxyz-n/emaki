@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Fragment, Suspense, type ReactNode } from "react";
+import { Fragment, Suspense } from "react";
 
-import { ArrowUpRight, Home } from "@/components/icons";
+import { ArrowUpRight, Download, Home } from "@/components/icons";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -50,29 +50,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // The page itself shows the error.
   const post = await findPost(params).catch(() => null);
   return { title: post ? `${postTitle(post)} | Emaki` : "Emaki" };
-}
-
-function ExternalButton({
-  href,
-  primary = false,
-  children,
-}: {
-  href: string;
-  primary?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <Button
-      asChild
-      variant={primary ? "default" : "outline"}
-      tone={primary ? "default" : "secondary"}
-    >
-      <a href={href} target="_blank" rel="noreferrer">
-        {children}
-        <ArrowUpRight animated={false} className="size-3.5" />
-      </a>
-    </Button>
-  );
 }
 
 function Commentary({
@@ -137,7 +114,17 @@ function Information({ post }: { post: PostDetails }) {
           {post.status}
         </dd>
         <dt>ID</dt>
-        <dd className={numberClass}>{post.id}</dd>
+        <dd className={numberClass}>
+          <a
+            href={`https://danbooru.donmai.us/posts/${post.id}`}
+            target="_blank"
+            rel="noreferrer"
+            title="View on Danbooru"
+            className="text-sakura-text underline-offset-[0.2em] hover:underline"
+          >
+            {post.id}
+          </a>
+        </dd>
       </dl>
     </section>
   );
@@ -145,6 +132,9 @@ function Information({ post }: { post: PostDetails }) {
 
 function Details({ post }: { post: PostDetails }) {
   const source = sourceLink(post.source, post.pixivId);
+  // The original of a ugoira is a zip of its frames.
+  const fileUrl =
+    post.media?.type === "ugoira" ? post.media.url : post.media?.originalUrl;
   return (
     <StickyDetails>
       <h1 className="text-xl font-bold text-balance wrap-anywhere">
@@ -166,16 +156,27 @@ function Details({ post }: { post: PostDetails }) {
         <span>{post.fileType}</span>
         <span>{formatBytes(post.fileSize)}</span>
       </p>
-      <div className="mt-5 flex flex-wrap gap-2">
-        {source && (
-          <ExternalButton primary href={source.href}>
-            {source.label}
-          </ExternalButton>
-        )}
-        <ExternalButton href={`https://danbooru.donmai.us/posts/${post.id}`}>
-          View on Danbooru
-        </ExternalButton>
-      </div>
+      {(source || fileUrl) && (
+        <div className="mt-5 flex flex-wrap gap-2">
+          {source && (
+            <Button asChild>
+              <a href={source.href} target="_blank" rel="noreferrer">
+                {source.label}
+                <ArrowUpRight animated={false} className="size-3.5" />
+              </a>
+            </Button>
+          )}
+          {fileUrl && (
+            <Button asChild variant="outline" tone="secondary" className="px-6">
+              {/* The `download` attribute does nothing on links to another site. This makes Danbooru send the file as a download. */}
+              <a href={`${fileUrl}?download=1`} rel="noreferrer">
+                <Download />
+                Download
+              </a>
+            </Button>
+          )}
+        </div>
+      )}
       {post.commentary ? (
         <Commentary {...post.commentary} />
       ) : (
@@ -276,7 +277,7 @@ function PostPlaceholder() {
           <Skeleton className="mt-2.5 h-4 w-64 max-w-full" />
           <div className="mt-5 flex gap-2">
             <Skeleton className="h-9 w-34 rounded-full" />
-            <Skeleton className="h-9 w-40 rounded-full" />
+            <Skeleton className="h-9 w-36 rounded-full" />
           </div>
           <Skeleton className="mt-5 h-32 rounded-[1.25rem]" />
           <Skeleton className="mt-7 h-64" />

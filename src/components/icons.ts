@@ -9,6 +9,7 @@ export {
   ChevronRight,
   ChevronUp,
   Close,
+  Download,
   Ellipsis,
   Filter,
   Github,
