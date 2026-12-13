@@ -6,19 +6,19 @@ import { dtextIntro } from "@/lib/utils";
 
 import { api, lastFullDay } from "./api";
 
-export type TrendingTag = {
+export type Tag = {
   name: string;
   category: "copyright" | "character";
 };
 
 // The other categories are left out: the popular general tags are nearly all explicit.
-const categories: Record<number, TrendingTag["category"]> = {
+const categories: Record<number, Tag["category"]> = {
   3: "copyright",
   4: "character",
 };
 
 /** The 20 most searched series and characters of the last full day. */
-export async function getTrendingTags(): Promise<TrendingTag[]> {
+export async function getTrendingTags(): Promise<Tag[]> {
   "use cache";
   cacheLife("hours");
 
@@ -45,6 +45,36 @@ export async function getTrendingTags(): Promise<TrendingTag[]> {
       return category ? [{ name, category }] : [];
     })
     .slice(0, 20);
+}
+
+/** Up to 30 series and characters that are often on the same posts as this tag, closest first. */
+export async function getRelatedTags(
+  tag: string,
+): Promise<(Tag & { postCount: number })[]> {
+  "use cache";
+  cacheLife("days");
+
+  const { related_tags } = await api<{
+    related_tags: {
+      tag: { name: string; category: number; post_count: number };
+    }[];
+  }>(
+    "/related_tag.json",
+    new URLSearchParams({
+      query: tag,
+      category: "Copyright,Character",
+      // One more than needed, because a series or character is also related to itself.
+      limit: "31",
+    }),
+  );
+  return related_tags
+    .filter((related) => related.tag.name !== tag)
+    .slice(0, 30)
+    .map(({ tag: { name, category, post_count } }) => ({
+      name,
+      category: categories[category],
+      postCount: post_count,
+    }));
 }
 
 /** How many posts have this tag, in every rating. */

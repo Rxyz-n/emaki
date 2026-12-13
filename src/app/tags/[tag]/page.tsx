@@ -1,13 +1,26 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { Home } from "@/components/icons";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
+import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FeedSection } from "@/components/widget/feed-section";
 import { getFilter, getLayout } from "@/lib/advanced-config";
 import { decodeTag } from "@/lib/utils";
 import { getFeedPage, isTag } from "@/services/posts";
 import { getPostCount, getTagDescription } from "@/services/tags";
+
+import { RelatedTags } from "./related-tags";
 
 type Props = PageProps<"/tags/[tag]">;
 
@@ -39,9 +52,7 @@ async function Description({ tag }: { tag: string }) {
   });
   if (!description) return null;
   return (
-    <p className="mb-3 line-clamp-2 max-w-3xl text-[0.875rem]/5 wrap-anywhere">
-      {description}
-    </p>
+    <p className="mt-3 line-clamp-2 max-w-3xl wrap-anywhere">{description}</p>
   );
 }
 
@@ -59,15 +70,36 @@ async function TagContent({ params, searchParams }: Props) {
 
   return (
     <>
-      <h1 className="text-2xl font-bold wrap-anywhere">#{tag}</h1>
-      <div className="mt-1 mb-3 h-4 text-muted-foreground">
-        <Suspense fallback={<Skeleton className="h-full w-24" />}>
-          <PostCount tag={tag} />
+      <Breadcrumb className="mb-4">
+        <BreadcrumbList>
+          <BreadcrumbItem>
+            <BreadcrumbLink asChild>
+              <Link href="/" aria-label="Home" title="Home">
+                <Home className="size-3.5" />
+              </Link>
+            </BreadcrumbLink>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          {/* Not a link: there is no /tags page yet. */}
+          <BreadcrumbItem className="shrink-0">Tags</BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            <BreadcrumbPage>#{tag}</BreadcrumbPage>
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+      <section className="pb-4">
+        <h1 className="text-2xl font-bold wrap-anywhere">#{tag}</h1>
+        <div className="mt-1 h-4 text-muted-foreground">
+          <Suspense fallback={<Skeleton className="h-full w-24" />}>
+            <PostCount tag={tag} />
+          </Suspense>
+        </div>
+        <Suspense fallback={<Skeleton className="mt-3 h-8 max-w-3xl" />}>
+          <Description tag={tag} />
         </Suspense>
-      </div>
-      <Suspense fallback={<Skeleton className="mb-3 h-10 max-w-3xl" />}>
-        <Description tag={tag} />
-      </Suspense>
+      </section>
+      <RelatedTags tag={tag} />
       <FeedSection
         links={[
           { label: "Top", href, active: !isNew },
@@ -87,10 +119,21 @@ async function TagContent({ params, searchParams }: Props) {
 
 export default function TagPage(props: Props) {
   return (
-    <div className="mx-auto max-w-[90rem] px-6">
-      <Suspense fallback={<Skeleton className="h-8 w-56" />}>
-        <TagContent {...props} />
-      </Suspense>
-    </div>
+    <>
+      {/* Right under the header. The home page has no line there. */}
+      <Separator />
+      <div className="mx-auto max-w-[90rem] px-6 pt-5">
+        <Suspense
+          fallback={
+            <>
+              <Skeleton className="mb-4 h-4 w-52" />
+              <Skeleton className="h-8 w-56" />
+            </>
+          }
+        >
+          <TagContent {...props} />
+        </Suspense>
+      </div>
+    </>
   );
 }

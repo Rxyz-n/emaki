@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getPostCount, getTagDescription, getTrendingTags } from "./tags";
+import {
+  getPostCount,
+  getRelatedTags,
+  getTagDescription,
+  getTrendingTags,
+} from "./tags";
 
 // cacheLife only works inside the Next.js runtime.
 vi.mock("next/cache", () => ({ cacheLife: vi.fn() }));
@@ -107,5 +112,45 @@ describe("getTagDescription", () => {
       Response.json([{ body: "Artist.", is_deleted: true }]),
     );
     expect(await getTagDescription("ojipon")).toBe("");
+  });
+});
+
+describe("getRelatedTags", () => {
+  const related = (
+    tags: [name: string, category: number, post_count: number][],
+  ) =>
+    Response.json({
+      related_tags: tags.map(([name, category, post_count]) => ({
+        tag: { name, category, post_count },
+      })),
+    });
+
+  it("returns the series and characters, without the tag itself", async () => {
+    fetchMock.mockResolvedValue(
+      related([
+        ["vocaloid", 3, 217161],
+        ["hatsune_miku", 4, 151125],
+        ["kagamine_rin", 4, 30000],
+      ]),
+    );
+    expect(await getRelatedTags("hatsune_miku")).toEqual([
+      { name: "vocaloid", category: "copyright", postCount: 217161 },
+      { name: "kagamine_rin", category: "character", postCount: 30000 },
+    ]);
+    const { searchParams } = requestedUrl(0);
+    expect(searchParams.get("query")).toBe("hatsune_miku");
+    expect(searchParams.get("category")).toBe("Copyright,Character");
+  });
+
+  it("returns at most 30 tags", async () => {
+    const names = Array.from({ length: 31 }, (_, index) => `series_${index}`);
+    fetchMock.mockResolvedValue(related(names.map((name) => [name, 3, 1])));
+    const tags = await getRelatedTags("wlop");
+    expect(tags.map((tag) => tag.name)).toEqual(names.slice(0, 30));
+  });
+
+  it("is empty for a tag that does not exist", async () => {
+    fetchMock.mockResolvedValue(related([]));
+    expect(await getRelatedTags("no_such_tag")).toEqual([]);
   });
 });
