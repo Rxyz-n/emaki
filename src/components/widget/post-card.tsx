@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { Squares } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
+import { postTitle } from "@/lib/utils";
 import type { Post } from "@/services/posts";
 
 import { MediaBadge } from "./media-badge";
@@ -23,7 +24,6 @@ export function PostCard({
     : post.isTall
       ? "aspect-[1/3] bg-top object-cover object-top"
       : "";
-  const title = `${post.copyright} artwork by ${post.artist}`.trim();
   return (
     <article>
       <Link
@@ -33,7 +33,7 @@ export function PostCard({
         {/* unoptimized: SPEC says not to re-host images */}
         <Image
           src={post.imageUrl}
-          alt={title}
+          alt={postTitle(post)}
           width={post.width}
           height={post.height}
           unoptimized

@@ -1,6 +1,15 @@
 import "server-only";
 
-/** Calls the Danbooru API and throws on an error status. */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    path: string,
+  ) {
+    super(`Danbooru answered ${status} for ${path}`);
+  }
+}
+
+/** Calls the Danbooru API and throws an `ApiError` on an error status. */
 export async function api<T>(
   path: string,
   params: URLSearchParams,
@@ -10,9 +19,7 @@ export async function api<T>(
     headers: { "User-Agent": "emaki/0.1" },
     signal: AbortSignal.timeout(10_000),
   });
-  if (!response.ok) {
-    throw new Error(`Danbooru answered ${response.status} for ${path}`);
-  }
+  if (!response.ok) throw new ApiError(response.status, path);
   return response.json();
 }
 

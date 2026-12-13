@@ -4,7 +4,7 @@ import { cacheLife } from "next/cache";
 
 import type { FeedPaging, PostFilter, Rating } from "@/lib/advanced-config";
 
-import { api, lastFullDay } from "./api";
+import { api, ApiError, lastFullDay } from "./api";
 
 export const feedTabs = [
   "hot",
@@ -48,10 +48,83 @@ type ApiPost = {
   tag_string_copyright: string;
   parent_id: number | null;
   has_visible_children: boolean;
+  is_deleted: boolean;
   media_asset: {
     duration: number | null;
     variants?: { type: string; url: string }[];
   };
+};
+
+const ratingNames = {
+  g: "General",
+  s: "Sensitive",
+  q: "Questionable",
+  e: "Explicit",
+};
+
+const tagGroups = [
+  "artist",
+  "copyright",
+  "character",
+  "general",
+  "meta",
+] as const;
+export type TagGroup = (typeof tagGroups)[number];
+
+type ApiPostDetails = ApiPost & {
+  created_at: string;
+  score: number;
+  fav_count: number;
+  rating: keyof typeof ratingNames;
+  source: string;
+  pixiv_id: number | null;
+  file_size: number;
+  is_banned: boolean;
+  is_pending: boolean;
+  is_flagged: boolean;
+  artist_commentary: {
+    original_title: string;
+    original_description: string;
+  } | null;
+} & Record<`tag_string_${TagGroup}`, string>;
+
+/** Ugoira are Pixiv's animations without sound. They play like a GIF, but are a video file. */
+export type PostMedia = {
+  type: "image" | "video" | "ugoira";
+  /** What to show first. For large still images it is 850px wide. */
+  url: string;
+  originalUrl: string;
+  previewUrl: string;
+  /** A still image of it. */
+  posterUrl: string;
+};
+
+/** A small image in the row of related posts. */
+export type RelatedPost = Pick<Post, "id" | "copyright" | "artist"> & {
+  /** Null if the post is banned. */
+  thumbnailUrl: string | null;
+};
+
+export type PostDetails = RelatedPost & {
+  width: number;
+  height: number;
+  parentId: number | null;
+  hasRelated: boolean;
+  /** Null if the post is banned. */
+  media: PostMedia | null;
+  date: string;
+  score: number;
+  favorites: number;
+  fileType: string;
+  /** In bytes. */
+  fileSize: number;
+  rating: (typeof ratingNames)[keyof typeof ratingNames];
+  status: "Active" | "Pending" | "Flagged" | "Deleted" | "Banned";
+  source: string;
+  pixivId: number | null;
+  tags: Record<TagGroup, string[]>;
+  /** What the artist wrote, in DText. */
+  commentary: { title: string; description: string } | null;
 };
 
 /** `days` full days, ending yesterday. Danbooru includes both ends of a range. */
@@ -111,6 +184,28 @@ export function isTag(tag: string) {
   return /^\S+$/.test(tag);
 }
 
+/** False for anything else, which would change the path of the API request. */
+export function isPostId(id: string) {
+  return /^[1-9]\d{0,9}$/.test(id);
+}
+
+function copyrightName(post: ApiPost) {
+  return post.tag_string_copyright.split(" ")[0].replaceAll("_", " ");
+}
+
+function artistNames(post: ApiPost) {
+  return post.tag_string_artist.replaceAll(" ", ", ") || "Unknown artist";
+}
+
+function hasRelated(post: ApiPost) {
+  // Not has_children: it stays true when every child is deleted.
+  return post.parent_id !== null || post.has_visible_children;
+}
+
+function isVideo(post: ApiPost) {
+  return post.file_ext === "mp4" || post.file_ext === "webm";
+}
+
 function toPost(post: ApiPost): Post[] {
   const { variants } = post.media_asset;
   const image = variants?.find((variant) => variant.type === "720x720");
@@ -132,12 +227,11 @@ function toPost(post: ApiPost): Post[] {
       previewUrl: preview.url,
       width: post.image_width,
       height: post.image_height,
-      copyright: post.tag_string_copyright.split(" ")[0].replaceAll("_", " "),
-      artist: post.tag_string_artist.replaceAll(" ", ", ") || "Unknown artist",
-      isVideo: post.file_ext === "mp4" || post.file_ext === "webm",
+      copyright: copyrightName(post),
+      artist: artistNames(post),
+      isVideo: isVideo(post),
       duration: post.media_asset.duration,
-      // Not has_children: it stays true when every child is deleted.
-      hasRelated: post.parent_id !== null || post.has_visible_children,
+      hasRelated: hasRelated(post),
       isTall: ratio > 3,
     },
   ];
@@ -200,4 +294,146 @@ export async function getDailyRanking(rating: Rating): Promise<Post[]> {
   });
   const posts = await api<ApiPost[]>("/posts.json", params);
   return posts.flatMap(toPost);
+}
+
+function toRelated(post: ApiPost): RelatedPost {
+  const thumbnail = post.media_asset.variants?.find(
+    (variant) => variant.type === "360x360",
+  );
+  return {
+    id: post.id,
+    copyright: copyrightName(post),
+    artist: artistNames(post),
+    thumbnailUrl: (post.file_url && thumbnail?.url) ?? null,
+  };
+}
+
+function toMedia(post: ApiPost): PostMedia | null {
+  const urlOf = (type: string) =>
+    post.media_asset.variants?.find((variant) => variant.type === type)?.url;
+  const originalUrl = post.file_url;
+  const previewUrl = urlOf("180x180");
+  const posterUrl = urlOf("720x720");
+  // Flash files have no still images.
+  if (!originalUrl || !previewUrl || !posterUrl) return null;
+  const files = { originalUrl, previewUrl, posterUrl };
+
+  if (isVideo(post)) return { ...files, type: "video", url: originalUrl };
+  const sampleUrl = urlOf("sample");
+  if (post.file_ext === "zip")
+    return sampleUrl ? { ...files, type: "ugoira", url: sampleUrl } : null;
+  // The smaller files of an image that moves are stills.
+  const moves = post.media_asset.duration !== null;
+  return {
+    ...files,
+    type: "image",
+    url: moves ? originalUrl : (sampleUrl ?? originalUrl),
+  };
+}
+
+function toStatus(post: ApiPostDetails): PostDetails["status"] {
+  if (post.is_banned) return "Banned";
+  if (post.is_deleted) return "Deleted";
+  if (post.is_flagged) return "Flagged";
+  return post.is_pending ? "Pending" : "Active";
+}
+
+/** Null if there is no such post, or nothing to show: Danbooru hides some files from guests. Check the id with `isPostId` first. */
+export async function getPost(id: number): Promise<PostDetails | null> {
+  "use cache";
+  cacheLife("minutes");
+
+  const post = await api<ApiPostDetails>(
+    `/posts/${id}.json`,
+    new URLSearchParams({
+      only: [
+        "id,created_at,score,fav_count,rating,source,pixiv_id",
+        "image_width,image_height,file_ext,file_size,file_url,media_asset",
+        "is_banned,is_deleted,is_pending,is_flagged",
+        "parent_id,has_visible_children,artist_commentary",
+        ...tagGroups.map((group) => `tag_string_${group}`),
+      ].join(","),
+    }),
+  ).catch((error) => {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  });
+  if (!post) return null;
+  const media = post.is_banned ? null : toMedia(post);
+  if (!media && !post.is_banned) return null;
+
+  const tagsOf = (group: TagGroup) =>
+    post[`tag_string_${group}`].split(" ").filter(Boolean);
+  const { original_title: title = "", original_description: description = "" } =
+    post.artist_commentary ?? {};
+  return {
+    ...toRelated(post),
+    width: post.image_width,
+    height: post.image_height,
+    parentId: post.parent_id,
+    hasRelated: hasRelated(post),
+    media,
+    // Danbooru's days follow New York time.
+    date: new Date(post.created_at).toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "America/New_York",
+    }),
+    score: post.score,
+    favorites: post.fav_count,
+    fileType: post.file_ext === "zip" ? "Ugoira" : post.file_ext.toUpperCase(),
+    fileSize: post.file_size,
+    rating: ratingNames[post.rating],
+    status: toStatus(post),
+    source: post.source,
+    pixivId: post.pixiv_id,
+    tags: {
+      artist: tagsOf("artist"),
+      copyright: tagsOf("copyright"),
+      character: tagsOf("character"),
+      general: tagsOf("general"),
+      meta: tagsOf("meta"),
+    },
+    commentary:
+      title.trim() || description.trim() ? { title, description } : null,
+  };
+}
+
+async function getFamily(parentId: number, rating: Rating) {
+  "use cache";
+  cacheLife("minutes");
+
+  const posts = await api<ApiPost[]>(
+    "/posts.json",
+    new URLSearchParams({
+      // Finds the parent too.
+      tags: [`parent:${parentId}`, ratingTags[rating]]
+        .filter(Boolean)
+        .join(" "),
+      limit: "200",
+    }),
+  );
+  return posts
+    .filter((post) => !post.is_deleted)
+    .map(toRelated)
+    .filter((post) => post.thumbnailUrl);
+}
+
+/** The parent, then its children from old to new. Always has the post itself, and is empty if that is the only one. */
+export async function getRelatedPosts(
+  post: PostDetails,
+  rating: Rating,
+): Promise<RelatedPost[]> {
+  if (!post.hasRelated) return [];
+  const { id, copyright, artist, thumbnailUrl } = post;
+  const parentId = post.parentId ?? id;
+  const family = await getFamily(parentId, rating);
+  const others = family.filter((related) => related.id !== id);
+  if (!others.length) return [];
+  const order = (related: RelatedPost) =>
+    related.id === parentId ? 0 : related.id;
+  return [...others, { id, copyright, artist, thumbnailUrl }].toSorted(
+    (a, b) => order(a) - order(b),
+  );
 }

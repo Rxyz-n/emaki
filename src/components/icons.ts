@@ -2,6 +2,7 @@
 
 // pulsoicon-react has no "use client", so Server Components import icons from here.
 export {
+  ArrowUpRight,
   Bookmark,
   ChevronDown,
   ChevronLeft,

@@ -4,7 +4,10 @@ import {
   getDailyRanking,
   getFeedPage,
   getLastPage,
+  getPost,
+  getRelatedPosts,
   isFeedPageParam,
+  isPostId,
   isTag,
   parsePage,
 } from "./posts";
@@ -374,5 +377,243 @@ describe("isTag", () => {
   it("rejects more than one search term, which could undo the rating", () => {
     for (const tag of ["", " ", "rating:e or", "a b", "a\tb", "a\nb"])
       expect(isTag(tag)).toBe(false);
+  });
+});
+
+describe("isPostId", () => {
+  it("takes only positive whole numbers", () => {
+    expect(["1", "12756172"].every(isPostId)).toBe(true);
+    expect(["0", "-1", "1.5", "abc", "1?a=b", "1/2", ""].some(isPostId)).toBe(
+      false,
+    );
+  });
+});
+
+const sample = {
+  type: "sample",
+  url: "https://cdn.donmai.us/sample/1.jpg",
+};
+const original = {
+  type: "original",
+  url: "https://cdn.donmai.us/original/1.png",
+};
+
+function detailedPost(fields = {}) {
+  return apiPost(1, {
+    created_at: "2026-12-12T23:30:00.000-05:00",
+    score: 4,
+    fav_count: 5,
+    rating: "g",
+    source: "https://x.com/a/status/1",
+    pixiv_id: null,
+    file_size: 855_607,
+    is_banned: false,
+    is_deleted: false,
+    is_pending: false,
+    is_flagged: false,
+    tag_string_character: "",
+    tag_string_general: "1girl solo",
+    tag_string_meta: "highres",
+    artist_commentary: null,
+    media_asset: {
+      duration: null,
+      variants: [...apiPost(1).media_asset.variants, sample, original],
+    },
+    ...fields,
+  });
+}
+
+async function postFrom(fields = {}) {
+  fetchMock.mockResolvedValue(Response.json(detailedPost(fields)));
+  const post = await getPost(1);
+  if (!post) throw new Error("No post");
+  return post;
+}
+
+/** The media of a post that moves, with these variants besides the still images. */
+async function mediaOf(
+  file_ext: string,
+  duration: number | null,
+  variants: object[],
+) {
+  const stills = apiPost(1).media_asset.variants;
+  const post = await postFrom({
+    file_ext,
+    media_asset: { duration, variants: [...stills, ...variants] },
+  });
+  return post.media;
+}
+
+describe("getPost", () => {
+  it("keeps the facts about the post", async () => {
+    expect(await postFrom()).toMatchObject({
+      id: 1,
+      // 12 December in New York is already the 13th in UTC.
+      date: "12 Dec 2026",
+      score: 4,
+      favorites: 5,
+      fileType: "PNG",
+      fileSize: 855_607,
+      rating: "General",
+      status: "Active",
+      copyright: "blue archive",
+      tags: {
+        artist: ["some_artist"],
+        copyright: ["blue_archive"],
+        character: [],
+        general: ["1girl", "solo"],
+        meta: ["highres"],
+      },
+      commentary: null,
+    });
+  });
+
+  it.each([
+    [{ is_pending: true }, "Pending"],
+    [{ is_flagged: true }, "Flagged"],
+    [{ is_deleted: true }, "Deleted"],
+    [{ is_deleted: true, is_banned: true }, "Banned"],
+  ])("knows the status of %j", async (fields, status) => {
+    expect((await postFrom(fields)).status).toBe(status);
+  });
+
+  it("uses the artist's own words, not the translation", async () => {
+    const commentary = {
+      original_title: "題名",
+      original_description: "説明",
+      translated_title: "Title",
+      translated_description: "Text",
+    };
+    expect(
+      (await postFrom({ artist_commentary: commentary })).commentary,
+    ).toEqual({ title: "題名", description: "説明" });
+  });
+
+  it("has no commentary when only a translation exists", async () => {
+    const commentary = {
+      original_title: "",
+      original_description: "",
+      translated_title: "Title",
+    };
+    expect(
+      (await postFrom({ artist_commentary: commentary })).commentary,
+    ).toBeNull();
+  });
+
+  it("shows the sample of a still image first", async () => {
+    expect(await mediaOf("png", null, [sample, original])).toMatchObject({
+      type: "image",
+      url: sample.url,
+      originalUrl: original.url,
+    });
+  });
+
+  it("shows the original of a small image and of one that moves", async () => {
+    for (const media of [
+      await mediaOf("png", null, [original]),
+      await mediaOf("gif", 1, [original]),
+      // The sample of an animated image is a still.
+      await mediaOf("png", 5, [sample, original]),
+    ])
+      expect(media).toMatchObject({ type: "image", url: original.url });
+  });
+
+  it("plays videos from the original and ugoira from the sample", async () => {
+    expect(await mediaOf("mp4", 4.8, [original])).toMatchObject({
+      type: "video",
+      url: original.url,
+    });
+    expect(await mediaOf("zip", 2.5, [sample, original])).toMatchObject({
+      type: "ugoira",
+      url: sample.url,
+    });
+  });
+
+  it("has no media when the post is banned", async () => {
+    const post = await postFrom({
+      is_banned: true,
+      file_url: undefined,
+      media_asset: { duration: null },
+    });
+    expect(post).toMatchObject({ media: null, width: 1200, height: 1600 });
+  });
+
+  it("is null when there is nothing to show", async () => {
+    // Danbooru hides the file from guests.
+    fetchMock.mockResolvedValue(
+      Response.json(detailedPost({ file_url: undefined })),
+    );
+    expect(await getPost(1)).toBeNull();
+    // A Flash file has no images.
+    fetchMock.mockResolvedValue(
+      Response.json(
+        detailedPost({
+          file_ext: "swf",
+          media_asset: { duration: null, variants: [original] },
+        }),
+      ),
+    );
+    expect(await getPost(1)).toBeNull();
+  });
+
+  it("is null for an unknown id, but throws on other errors", async () => {
+    fetchMock.mockResolvedValue(Response.json({}, { status: 404 }));
+    expect(await getPost(1)).toBeNull();
+    fetchMock.mockResolvedValue(Response.json({}, { status: 500 }));
+    await expect(getPost(1)).rejects.toThrow("500");
+  });
+});
+
+describe("getRelatedPosts", () => {
+  it("does not ask when the post has no parent or child", async () => {
+    const post = await postFrom();
+    fetchMock.mockClear();
+    expect(await getRelatedPosts(post, "safe")).toEqual([]);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("lists the parent first, then its children from old to new", async () => {
+    const post = await postFrom({ parent_id: 7 });
+    fetchMock.mockReset();
+    fetchMock.mockResolvedValue(
+      Response.json([
+        apiPost(9, { parent_id: 7 }),
+        apiPost(7),
+        apiPost(1, { parent_id: 7 }),
+      ]),
+    );
+    const related = await getRelatedPosts(post, "safe");
+    expect(requestedParams().get("tags")).toBe("parent:7 rating:g");
+    expect(related.map(({ id }) => id)).toEqual([7, 1, 9]);
+  });
+
+  it("asks for the post's own children when it has no parent", async () => {
+    const post = await postFrom({ has_visible_children: true });
+    fetchMock.mockReset();
+    fetchMock.mockResolvedValue(Response.json([apiPost(9), apiPost(1)]));
+    await getRelatedPosts(post, "all");
+    expect(requestedParams().get("tags")).toBe("parent:1");
+  });
+
+  it("keeps the current post even when the filter leaves it out", async () => {
+    const post = await postFrom({ parent_id: 7, rating: "e" });
+    fetchMock.mockResolvedValue(Response.json([apiPost(9), apiPost(7)]));
+    const related = await getRelatedPosts(post, "safe");
+    expect(related.map(({ id }) => id)).toEqual([7, 1, 9]);
+  });
+
+  it("leaves out deleted posts", async () => {
+    const post = await postFrom({ parent_id: 7 });
+    fetchMock.mockResolvedValue(
+      Response.json([apiPost(9, { is_deleted: true }), apiPost(7)]),
+    );
+    const related = await getRelatedPosts(post, "safe");
+    expect(related.map(({ id }) => id)).toEqual([7, 1]);
+  });
+
+  it("is empty when only the current post is left", async () => {
+    const post = await postFrom({ parent_id: 7 });
+    fetchMock.mockResolvedValue(Response.json([apiPost(1)]));
+    expect(await getRelatedPosts(post, "safe")).toEqual([]);
   });
 });

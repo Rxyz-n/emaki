@@ -3,9 +3,13 @@ import { describe, expect, it } from "vitest";
 import {
   decodeTag,
   dtextIntro,
+  formatBytes,
   formatDuration,
   pageHref,
   pageItems,
+  parseDtext,
+  postTitle,
+  sourceLink,
 } from "./utils";
 
 describe("formatDuration", () => {
@@ -95,5 +99,116 @@ describe("pageItems", () => {
 
   it("shows the last pages when the page is past the end", () => {
     expect(pageItems(500, 156)).toEqual([1, "…", 152, 153, 154, 155, 156]);
+  });
+});
+
+describe("formatBytes", () => {
+  it.each([
+    [300, "1 KB"],
+    [855_607, "856 KB"],
+    [999_600, "1 MB"],
+    [4_700_000, "4.7 MB"],
+    [18_512_345, "18.5 MB"],
+  ])("formats %i bytes as %s", (bytes, text) => {
+    expect(formatBytes(bytes)).toBe(text);
+  });
+});
+
+describe("postTitle", () => {
+  it("names the series and the artist", () => {
+    const post = { copyright: "zenless zone zero", artist: "takeawatch" };
+    expect(postTitle(post)).toBe("zenless zone zero artwork by takeawatch");
+  });
+
+  it("starts with the artwork when there is no series", () => {
+    expect(postTitle({ copyright: "", artist: "someone" })).toBe(
+      "artwork by someone",
+    );
+  });
+});
+
+describe("sourceLink", () => {
+  it("links to the Pixiv page, not to the image file", () => {
+    expect(
+      sourceLink("https://i.pximg.net/img-original/img/1_p0.png", 153152856),
+    ).toEqual({
+      label: "View on Pixiv",
+      href: "https://www.pixiv.net/artworks/153152856",
+    });
+  });
+
+  it.each([
+    ["https://x.com/someone/status/1", "View on X"],
+    ["https://twitter.com/someone/status/1", "View on X"],
+    ["https://someone.lofter.com/post/1", "View on Lofter"],
+    ["https://www.xiaohongshu.com/explore/1?a=b", "View on Rednote"],
+    ["https://seiga.nicovideo.jp/seiga/im1", "View on Niconico"],
+    ["https://pbs.twimg.com/media/1.jpg", "View source"],
+    ["https://notx.com/1", "View source"],
+  ])("names the site of %s", (source, label) => {
+    expect(sourceLink(source, null)).toEqual({ label, href: source });
+  });
+
+  it.each(["", "file://scan.png", "Some artbook", "javascript:alert(1)"])(
+    "has no link for %j",
+    (source) => expect(sourceLink(source, null)).toBeNull(),
+  );
+});
+
+describe("parseDtext", () => {
+  it("turns every way to write a link into a link", () => {
+    expect(
+      parseDtext(
+        'X → <https://www.x.com/a> "#GGST":[https://x.com/hashtag/ギルティ] "shop":https://a.org/b, https://b.org/c?d=1。',
+      ),
+    ).toEqual([
+      "X → ",
+      { text: "x.com/a", href: "https://www.x.com/a" },
+      " ",
+      { text: "#GGST", href: "https://x.com/hashtag/ギルティ" },
+      " ",
+      { text: "shop", href: "https://a.org/b" },
+      ", ",
+      { text: "b.org/c?d=1", href: "https://b.org/c?d=1" },
+      "。",
+    ]);
+  });
+
+  it("links Pixiv ids to Pixiv, without Danbooru's own search link", () => {
+    expect(
+      parseDtext(
+        'Last: [b]pixiv #152895200 "»":[/posts?tags=pixiv%3A152895200][/b]!',
+      ),
+    ).toEqual([
+      "Last: ",
+      {
+        text: "pixiv #152895200",
+        href: "https://www.pixiv.net/artworks/152895200",
+      },
+      "!",
+    ]);
+  });
+
+  it("links paths to Danbooru", () => {
+    expect(parseDtext('"here":[/pools/1]')).toEqual([
+      { text: "here", href: "https://danbooru.donmai.us/pools/1" },
+    ]);
+  });
+
+  it("keeps line breaks and drops other markup", () => {
+    expect(
+      parseDtext(
+        "h2. ■ Dress\r\n\r\n[quote]\r\n[b]12/6[/b] [雨様]\r\n[/quote]",
+      ),
+    ).toEqual(["■ Dress\n\n12/6 [雨様]"]);
+  });
+
+  it("does not link other protocols", () => {
+    const text = '"a":[javascript:alert(1)]';
+    expect(parseDtext(text)).toEqual([text]);
+  });
+
+  it("is empty without text", () => {
+    expect(parseDtext(" \r\n ")).toEqual([]);
   });
 });

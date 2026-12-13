@@ -67,3 +67,95 @@ export function dtextIntro(body: string): string {
       .trim()
   );
 }
+
+/** File sizes as `856 KB` or `18.5 MB`. */
+export function formatBytes(bytes: number) {
+  const kilobytes = Math.max(Math.round(bytes / 1000), 1);
+  if (kilobytes < 1000) return `${kilobytes} KB`;
+  const megabytes = (bytes / 1_000_000).toLocaleString("en-US", {
+    maximumFractionDigits: 1,
+  });
+  return `${megabytes} MB`;
+}
+
+/** Danbooru posts have no title of their own. */
+export function postTitle(post: { copyright: string; artist: string }) {
+  return `${post.copyright} artwork by ${post.artist}`.trim();
+}
+
+// The most common sites. Their subdomains count too.
+const sourceSites: Record<string, string> = {
+  "x.com": "X",
+  "twitter.com": "X",
+  "postype.com": "Postype",
+  "tumblr.com": "Tumblr",
+  "nicovideo.jp": "Niconico",
+  "lofter.com": "Lofter",
+  "bilibili.com": "Bilibili",
+  "bsky.app": "Bluesky",
+  "xiaohongshu.com": "Rednote",
+  "rednote.com": "Rednote",
+  "deviantart.com": "DeviantArt",
+  "weibo.com": "Weibo",
+  "youtube.com": "YouTube",
+  "artstation.com": "ArtStation",
+  "fanbox.cc": "Fanbox",
+};
+
+const pixivHref = (id: number | string) =>
+  `https://www.pixiv.net/artworks/${id}`;
+
+/** Where the artist published the work, or null if the source is not a link. */
+export function sourceLink(source: string, pixivId: number | null) {
+  // The source is then only the image file, which Pixiv blocks.
+  if (pixivId) return { label: "View on Pixiv", href: pixivHref(pixivId) };
+  if (!/^https?:\/\//i.test(source) || !URL.canParse(source)) return null;
+  const site = new URL(source).hostname.split(".").slice(-2).join(".");
+  const name = sourceSites[site];
+  return { label: name ? `View on ${name}` : "View source", href: source };
+}
+
+export type DtextPart = string | { text: string; href: string };
+
+// Only ASCII, because Japanese text often follows a link without a space. Punctuation at the end is not part of it.
+const plainUrl = String.raw`https?:\/\/[!#-;=?-~]*[\w/~=&#%+-]`;
+const dtextLink = new RegExp(
+  [
+    String.raw`pixiv #(?<pixivId>\d+)`,
+    String.raw`"(?<text>[^"\n]+)":(?:\[(?<url>(?:https?:\/\/|\/)[^\]\s]+)\]|(?<urlAfterText>${plainUrl}))`,
+    String.raw`<(?<urlInBrackets>https?:\/\/[^\s<>]+)>`,
+    `(?<bareUrl>${plainUrl})`,
+  ].join("|"),
+  "gi",
+);
+
+/** Splits an artist's commentary into text and links. Other markup is dropped, and line breaks stay. */
+export function parseDtext(dtext: string): DtextPart[] {
+  const text = dtext
+    .replaceAll("\r", "")
+    // Danbooru adds these links to its own search after artist and Pixiv links.
+    .replace(/ ?"»":\[[^\]]*\]/g, "")
+    .replace(/\[\/?(?:b|i|u|s)\]/gi, "")
+    .replace(/\[\/?(?:quote|tn|spoilers?|expand)\]\n?/gi, "")
+    .replace(/^h[1-6]\. */gm, "")
+    .trim();
+
+  const parts: DtextPart[] = [];
+  let end = 0;
+  for (const match of text.matchAll(dtextLink)) {
+    const { pixivId, text: label, url, ...urls } = match.groups!;
+    const href = pixivId
+      ? pixivHref(pixivId)
+      : (url ?? urls.urlAfterText ?? urls.urlInBrackets ?? urls.bareUrl);
+    if (match.index > end) parts.push(text.slice(end, match.index));
+    parts.push({
+      text: pixivId
+        ? match[0]
+        : (label ?? href.replace(/^https?:\/\/(www\.)?/i, "")),
+      href: href.startsWith("/") ? `https://danbooru.donmai.us${href}` : href,
+    });
+    end = match.index + match[0].length;
+  }
+  if (end < text.length) parts.push(text.slice(end));
+  return parts;
+}
