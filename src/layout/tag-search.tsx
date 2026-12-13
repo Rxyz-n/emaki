@@ -66,6 +66,7 @@ export function TagSearch() {
   const [chosen, setChosen] = useState<string | null>(null);
 
   const text = value.trim();
+  const shown = open && text !== "";
   const {
     data: tags = [],
     isError,
@@ -73,37 +74,42 @@ export function TagSearch() {
     isPlaceholderData,
   } = useQuery({
     ...suggestionsQuery(text),
-    enabled: text !== "",
+    enabled: shown,
     // While loading, keep the last tags only if this is the same word, longer or shorter.
+    // Also keep them while the list closes on a tag whose name is not what was typed.
     placeholderData: (previousTags, previousQuery) => {
       const previousText = previousQuery?.queryKey[1] ?? "";
-      return text.startsWith(previousText) || previousText.startsWith(text)
+      return !shown ||
+        text.startsWith(previousText) ||
+        previousText.startsWith(text)
         ? previousTags
         : undefined;
     },
   });
 
-  const shown = open && text !== "";
   const chosenIndex = tags.findIndex((tag) => tag.name === chosen);
   const activeIndex = Math.max(chosenIndex, 0);
   const optionId = (index: number) => `${id}-${index}`;
 
-  const reset = () => {
-    setValue("");
-    setChosen(null);
+  /** The box keeps showing this tag, whatever page is opened next. */
+  const select = (name: string) => {
+    setValue(name);
+    setChosen(name);
     setOpen(false);
     inputRef.current?.blur();
   };
 
   const openTag = (name: string) => {
     router.push(tagHref(name));
-    reset();
+    select(name);
   };
 
   const onSubmit = async (event: SubmitEvent) => {
     event.preventDefault();
     if (!text) return;
     if (shown && chosenIndex !== -1) return openTag(tags[chosenIndex].name);
+    // Still the tag selected last. The best match for its name can be another tag.
+    if (text === chosen) return openTag(text);
     setOpen(true);
     // Enter can come before the suggestions for this text. Typing on cancels the wait.
     const [best] = await queryClient
@@ -150,6 +156,8 @@ export function TagSearch() {
               maxLength={maxTagLength}
               className="h-full"
               value={value}
+              // Typing replaces the last tag.
+              onFocus={(event) => event.target.select()}
               onChange={(event) => {
                 setValue(event.target.value);
                 setChosen(null);
@@ -191,7 +199,7 @@ export function TagSearch() {
               href={tagHref(name)}
               // The list changes with every letter.
               prefetch={false}
-              onNavigate={reset}
+              onNavigate={() => select(name)}
               onPointerMove={() => setChosen(name)}
               className={cn(
                 "relative flex h-8 items-center gap-2 rounded-[0.625rem] px-2.5 active:bg-accent/70 aria-selected:bg-accent",
