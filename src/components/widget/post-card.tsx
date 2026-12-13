@@ -1,6 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import { Squares } from "@/components/icons";
+import { Badge } from "@/components/ui/badge";
 import type { Post } from "@/services/posts";
 
 import { MediaBadge } from "./media-badge";
@@ -35,6 +37,15 @@ export function PostCard({
           style={{ backgroundImage: `url("${post.previewUrl}")` }}
           className={`h-auto w-full bg-card bg-cover transition-[scale] duration-250 ease-[cubic-bezier(0.23,1,0.32,1)] motion-safe:group-hover:scale-105 ${square ? "aspect-square bg-top object-cover object-top" : ""}`}
         />
+        {post.hasRelated && (
+          <Badge
+            tone="secondary"
+            className="absolute top-2.5 left-2.5 size-6 px-0"
+          >
+            <Squares animated={false} />
+            <span className="sr-only">Has related posts</span>
+          </Badge>
+        )}
         <MediaBadge isVideo={post.isVideo} duration={post.duration} />
       </Link>
       <div className="truncate px-1 pt-2 text-xs text-muted-foreground">

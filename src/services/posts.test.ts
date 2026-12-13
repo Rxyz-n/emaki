@@ -18,6 +18,8 @@ function apiPost(id: number, fields = {}) {
     tag_string_artist: "some_artist",
     tag_string_copyright: "blue_archive",
     file_ext: "png",
+    parent_id: null,
+    has_visible_children: false,
     media_asset: {
       duration: null,
       variants: [
@@ -115,7 +117,27 @@ describe("getFeedPage", () => {
         artist: "some_artist",
         isVideo: false,
         duration: null,
+        hasRelated: false,
       },
+    ]);
+  });
+
+  it("marks posts with a parent or visible children", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json([
+        apiPost(4, { parent_id: 3 }),
+        apiPost(3, { has_visible_children: true }),
+        // All of its children are deleted.
+        apiPost(2, { has_children: true }),
+        apiPost(1),
+      ]),
+    );
+    const { posts } = await getFeedPage("new", null, safe);
+    expect(posts.map((post) => post.hasRelated)).toEqual([
+      true,
+      true,
+      false,
+      false,
     ]);
   });
 

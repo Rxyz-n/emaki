@@ -12,5 +12,6 @@ export {
   Moon,
   Play,
   Search,
+  Squares,
   Sun,
 } from "pulsoicon-react";

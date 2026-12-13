@@ -30,6 +30,8 @@ export type Post = {
   isVideo: boolean;
   /** In seconds. Only for posts that move. */
   duration: number | null;
+  /** Has a parent or child post, such as another page or version of the same work. */
+  hasRelated: boolean;
 };
 
 export type FeedPage = { posts: Post[]; nextPage: string | null };
@@ -42,6 +44,8 @@ type ApiPost = {
   file_url?: string;
   tag_string_artist: string;
   tag_string_copyright: string;
+  parent_id: number | null;
+  has_visible_children: boolean;
   media_asset: {
     duration: number | null;
     variants?: { type: string; url: string }[];
@@ -106,6 +110,8 @@ function toPost(post: ApiPost): Post[] {
       artist: post.tag_string_artist.replaceAll(" ", ", ") || "Unknown artist",
       isVideo: post.file_ext === "mp4" || post.file_ext === "webm",
       duration: post.media_asset.duration,
+      // Not has_children: it stays true when every child is deleted.
+      hasRelated: post.parent_id !== null || post.has_visible_children,
     },
   ];
 }
