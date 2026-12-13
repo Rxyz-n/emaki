@@ -360,6 +360,41 @@ function toRelated(post: ApiPost): RelatedPost {
   };
 }
 
+export type HotArtist = { name: string; imageUrl: string; previewUrl: string };
+
+/** The artists of the first 200 posts on Hot, each with their first post there. */
+export async function getHotArtists(rating: Rating): Promise<HotArtist[]> {
+  "use cache";
+  cacheLife("hours");
+
+  const posts = await api<ApiPost[]>(
+    "/posts.json",
+    new URLSearchParams({
+      tags: searchTags("hot", { rating, type: "all" }),
+      limit: "200",
+      only: [
+        "id,image_width,image_height,file_ext,file_url,media_asset",
+        "parent_id,has_visible_children",
+        "tag_string_artist,tag_string_copyright",
+      ].join(","),
+    }),
+  );
+  const artists = new Map<string, HotArtist>();
+  for (const post of posts) {
+    const [card] = toPost(post);
+    const { thumbnailUrl } = toRelated(post);
+    // A post by several artists counts only for the first one.
+    const name = card?.artists[0];
+    if (!name || !thumbnailUrl || artists.has(name)) continue;
+    artists.set(name, {
+      name,
+      imageUrl: thumbnailUrl,
+      previewUrl: card.previewUrl,
+    });
+  }
+  return [...artists.values()];
+}
+
 function toMedia(post: ApiPost): PostMedia | null {
   const urlOf = (type: string) =>
     post.media_asset.variants?.find((variant) => variant.type === type)?.url;

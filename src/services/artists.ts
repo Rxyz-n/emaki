@@ -36,29 +36,18 @@ const profileUrls: [site: string, url: RegExp][] = [
 
 const email = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
 
-/** Null if there is no such artist, or this is an old name of one. */
-export async function getArtist(name: string): Promise<Artist | null> {
-  "use cache";
-  cacheLife("hours");
+type ApiArtist = {
+  name: string;
+  other_names: string[];
+  urls: { url: string; is_active: boolean }[];
+  is_banned: boolean;
+  is_deleted: boolean;
+};
 
-  const [artist] = await api<
-    {
-      name: string;
-      other_names: string[];
-      urls: { url: string; is_active: boolean }[];
-      is_banned: boolean;
-      is_deleted: boolean;
-    }[]
-  >(
-    "/artists.json",
-    new URLSearchParams({
-      "search[name]": name,
-      // Danbooru sends `urls` only when asked for.
-      only: "name,other_names,urls,is_banned,is_deleted",
-    }),
-  );
-  if (!artist || artist.is_deleted) return null;
+// Danbooru sends `urls` only when asked for.
+const artistFields = "name,other_names,urls,is_banned,is_deleted";
 
+function toArtist(artist: ApiArtist): Artist {
   const urls = artist.urls
     .filter((link) => link.is_active)
     .map((link) => link.url);
@@ -71,4 +60,39 @@ export async function getArtist(name: string): Promise<Artist | null> {
     }),
     isBanned: artist.is_banned,
   };
+}
+
+/** Null if there is no such artist, or this is an old name of one. */
+export async function getArtist(name: string): Promise<Artist | null> {
+  "use cache";
+  cacheLife("hours");
+
+  const [artist] = await api<ApiArtist[]>(
+    "/artists.json",
+    new URLSearchParams({ "search[name]": name, only: artistFields }),
+  );
+  return artist && !artist.is_deleted ? toArtist(artist) : null;
+}
+
+/** Like `getArtist`, for many artists at once, in any order. `postCount` is in every rating. */
+export async function getArtists(
+  names: string[],
+): Promise<(Artist & { postCount: number })[]> {
+  "use cache";
+  cacheLife("hours");
+
+  const artists = await api<(ApiArtist & { tag: { post_count: number } })[]>(
+    "/artists.json",
+    new URLSearchParams({
+      "search[name_comma]": names.join(","),
+      only: `${artistFields},tag[post_count]`,
+      limit: `${names.length}`,
+    }),
+  );
+  return artists
+    .filter((artist) => !artist.is_deleted)
+    .map((artist) => ({
+      ...toArtist(artist),
+      postCount: artist.tag.post_count,
+    }));
 }

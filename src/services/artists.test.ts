@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getArtist } from "./artists";
+import { getArtist, getArtists } from "./artists";
 
 // cacheLife only works inside the Next.js runtime.
 vi.mock("next/cache", () => ({ cacheLife: vi.fn() }));
@@ -136,5 +136,62 @@ describe("getArtist", () => {
   ])("ignores %s, another link to the same account", async (url) => {
     answerWith({ urls: active(url) });
     expect((await getArtist("wlop"))?.links).toEqual([]);
+  });
+});
+
+describe("getArtists", () => {
+  const apiArtist = (name: string, fields = {}) => ({
+    name,
+    other_names: [],
+    urls: [],
+    is_banned: false,
+    is_deleted: false,
+    tag: { post_count: 7 },
+    ...fields,
+  });
+
+  it("asks for all artists at once, with the number of posts", async () => {
+    fetchMock.mockResolvedValue(Response.json([]));
+    await getArtists(["wlop", "dairi"]);
+    expect(fetchMock).toHaveBeenCalledOnce();
+    const { pathname, searchParams } = new URL(
+      String(fetchMock.mock.calls[0][0]),
+    );
+    expect(pathname).toBe("/artists.json");
+    expect(searchParams.get("search[name_comma]")).toBe("wlop,dairi");
+    // Danbooru sends only 20 unless asked for more.
+    expect(searchParams.get("limit")).toBe("2");
+    expect(searchParams.get("only")).toContain("tag[post_count]");
+  });
+
+  it("filters names and links like the page of the artist", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json([
+        apiArtist("wlop", {
+          other_names: ["wang_ling", "someone@example.com"],
+          urls: active("https://azz.net/wlop", "https://x.com/wlopwangling"),
+        }),
+      ]),
+    );
+    expect(await getArtists(["wlop"])).toEqual([
+      {
+        name: "wlop",
+        otherNames: ["wang_ling"],
+        links: [{ site: "X", url: "https://x.com/wlopwangling" }],
+        isBanned: false,
+        postCount: 7,
+      },
+    ]);
+  });
+
+  it("leaves out old names of artists", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json([
+        apiArtist("sgr_jj", { is_deleted: true }),
+        apiArtist("wlop"),
+      ]),
+    );
+    const artists = await getArtists(["sgr_jj", "wlop"]);
+    expect(artists.map(({ name }) => name)).toEqual(["wlop"]);
   });
 });

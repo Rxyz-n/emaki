@@ -4,6 +4,7 @@ import {
   getBanner,
   getDailyRanking,
   getFeedPage,
+  getHotArtists,
   getLastPage,
   getPost,
   getRelatedPosts,
@@ -383,6 +384,64 @@ describe("getBanner", () => {
       url: "https://cdn.donmai.us/720x720/1.webp",
       originalUrl: null,
     });
+  });
+});
+
+describe("getHotArtists", () => {
+  const by = (id: number, artists: string, fields = {}) =>
+    apiPost(id, { tag_string_artist: artists, ...fields });
+
+  it("asks once, for the first 200 posts of Hot in this rating", async () => {
+    fetchMock.mockResolvedValue(Response.json([]));
+    await getHotArtists("nsfw");
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(requestedParams().get("tags")).toBe("order:rank rating:q,e");
+    expect(requestedParams().get("limit")).toBe("200");
+  });
+
+  it("lists each artist once, in the order of Hot, with their first post", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json([by(3, "wlop"), by(1, "dairi"), by(2, "wlop")]),
+    );
+    expect(await getHotArtists("safe")).toEqual([
+      {
+        name: "wlop",
+        imageUrl: "https://cdn.donmai.us/360x360/3.jpg",
+        previewUrl: "https://cdn.donmai.us/180x180/3.jpg",
+      },
+      {
+        name: "dairi",
+        imageUrl: "https://cdn.donmai.us/360x360/1.jpg",
+        previewUrl: "https://cdn.donmai.us/180x180/1.jpg",
+      },
+    ]);
+  });
+
+  it("counts only the first artist of a post", async () => {
+    fetchMock.mockResolvedValue(Response.json([by(1, "wlop dairi")]));
+    const artists = await getHotArtists("safe");
+    expect(artists.map(({ name }) => name)).toEqual(["wlop"]);
+  });
+
+  it("skips posts without an artist or an image", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json([
+        by(1, ""),
+        by(2, "wlop", { file_url: undefined }),
+        by(3, "dairi"),
+      ]),
+    );
+    const artists = await getHotArtists("safe");
+    expect(artists.map(({ name }) => name)).toEqual(["dairi"]);
+  });
+
+  it("keeps every artist of the 200 posts", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json(
+        Array.from({ length: 200 }, (_, id) => by(id, `artist_${id}`)),
+      ),
+    );
+    expect(await getHotArtists("safe")).toHaveLength(200);
   });
 });
 

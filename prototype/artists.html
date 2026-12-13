@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emaki — Trang /artists</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<style>
+/* Tokens: docs/DESIGN.md */
+:root{color-scheme:light;--sakura:oklch(.773 .148 357.8);--sakura-foreground:oklch(.2 .05 357.8);--background:color-mix(in oklab,var(--sakura) 1%,#fbfbfb);--foreground:oklch(.22 .004 357.8);--card:oklch(.962 .002 357.8);--muted-foreground:oklch(.49 .005 357.8);--accent:oklch(.912 .005 357.8);--border:oklch(.902 .003 357.8);--sakura-text:oklch(.506 .181 .8);--artist:oklch(.49 .133 48.1);--character:oklch(.489 .113 153.1);--copyright:oklch(.5 .186 303);--general:oklch(.496 .155 257.9);--meta:var(--foreground)}
+.dark{color-scheme:dark;--background:color-mix(in oklab,var(--sakura) 1%,#111);--foreground:oklch(.945 .002 357.8);--card:oklch(.222 .002 357.8);--muted-foreground:oklch(.72 .004 357.8);--accent:oklch(.3 .005 357.8);--border:oklch(.3 .003 357.8);--sakura-text:oklch(.773 .148 357.8);--artist:oklch(.791 .132 49.2);--character:oklch(.798 .129 156.1);--copyright:oklch(.798 .131 306.8);--general:oklch(.793 .106 254.5)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--background);color:var(--foreground);font:400 .8125rem/1.25rem "Be Vietnam Pro","Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+h1,h2,h3,p,dl,dd,ul,ol{margin:0;padding:0}
+ul,ol{list-style:none}
+svg{flex:none}
+:focus-visible{outline:2px solid var(--sakura-text);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.mono{font-family:"JetBrains Mono",monospace;font-variant-numeric:tabular-nums}
+.muted{color:var(--muted-foreground)}
+
+/* Header: same as src/layout/header.tsx */
+.site{display:grid;grid-template-columns:minmax(10.5rem,1fr) minmax(0,40rem) minmax(10.5rem,1fr);align-items:center;gap:.75rem 1rem;max-width:90rem;margin:0 auto;padding:1.25rem 1.5rem}
+.logo{display:flex;align-items:center;gap:.5rem;justify-self:start;font-size:1.0625rem;font-weight:700}
+.logo i{width:1.75rem;height:1.75rem;border-radius:.5rem;background:var(--sakura)}
+.search{display:flex;align-items:center;gap:.5rem;height:2.75rem;padding:0 1rem;border:1px solid var(--border);border-radius:9rem;background:var(--card);color:var(--muted-foreground)}
+.theme{justify-self:end;display:grid;place-items:center;width:2.75rem;height:2.75rem;border:1px solid var(--border);border-radius:50%;background:var(--card)}
+.theme:hover{background:var(--accent)}
+.line{border-top:1px solid var(--border)}
+.page{max-width:90rem;margin:0 auto;padding:1.25rem 1.5rem 6rem}
+.crumbs ol{display:flex;align-items:center;gap:.375rem;margin-bottom:1rem;line-height:1rem;color:var(--muted-foreground);white-space:nowrap}
+.crumbs a:hover{color:var(--foreground)}
+.crumbs [aria-current]{min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--foreground)}
+.crumbs svg{display:block}
+
+h1{font-size:1.625rem;line-height:2rem;font-weight:700;overflow-wrap:anywhere}
+.intro{margin:.25rem 0 1.25rem;color:var(--muted-foreground)}
+
+.artists{display:grid;gap:1rem}
+.artist{display:block;min-width:0}
+/* The small preview shows until the image covers it. */
+.pic{display:block;overflow:hidden;background:var(--card) 50% 20%/cover}
+.pic img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 20%;transition:scale .25s cubic-bezier(.23,1,.32,1)}
+.name{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.small{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.75rem;color:var(--muted-foreground)}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){.artist:hover img{scale:1.05}}
+.artist:active{opacity:.7}
+
+/* b: one wide image, cut like the banner of the artist's page. */
+.b{grid-template-columns:repeat(auto-fill,minmax(min(100%,max(20rem,(100% - 2rem)/3)),1fr));row-gap:1.5rem}
+.b .pic{aspect-ratio:16/9;border-radius:1rem}
+.b .text{display:flex;align-items:baseline;gap:.75rem;padding:.5rem .25rem 0}
+.b .small{flex:none;margin-left:auto}
+
+/* d: round, the usual shape for people. Posts are never round here. */
+.d{grid-template-columns:repeat(auto-fill,minmax(max(9rem,(100% - 7.5rem)/6),1fr));gap:2rem 1.5rem;padding-top:.5rem}
+.d .pic{aspect-ratio:1;border-radius:50%}
+.d .text{display:block;padding-top:.75rem;text-align:center}
+
+/* e: a small version of the artist's page, where the banner fades into the card. */
+.e{grid-template-columns:repeat(auto-fill,minmax(min(100%,max(18rem,(100% - 3rem)/4)),1fr))}
+.e .artist{position:relative;height:100%;overflow:hidden;border-radius:1.25rem;background:var(--card);transition:background-color .15s}
+.e .artist:hover{background:var(--accent)}
+.e .pic{height:9rem;background-color:transparent;mask-image:linear-gradient(#000 45%,transparent)}
+.e .text{display:block;position:relative;margin-top:-1.25rem;padding:0 1rem 1rem}
+.e .name{font-size:1.0625rem;line-height:1.375rem;font-weight:700}
+.e .small+.small{margin-top:.5rem}
+
+/* f: rows to read, led by the names. */
+.f{grid-template-columns:repeat(auto-fill,minmax(min(100%,max(24rem,(100% - 3rem)/2)),1fr));gap:0 3rem}
+.f li{border-bottom:1px solid var(--border)}
+.f .artist{display:flex;align-items:center;gap:1rem;padding:.75rem 0}
+.f .pic{flex:none;width:4.5rem;height:4.5rem;border-radius:1rem}
+.f .text{display:block;flex:1;min-width:0}
+.f .name{font-size:1.0625rem;line-height:1.375rem;font-weight:700}
+.f .count{flex:none;font-size:.75rem;color:var(--muted-foreground)}
+.f .artist:hover .name{color:var(--sakura-text)}
+
+@media (width<=30rem){.d{grid-template-columns:repeat(3,minmax(0,1fr));gap:1.25rem .75rem}}
+
+/* Prototype only: not part of the design */
+.proto{position:fixed;inset:auto 1.5rem 1rem;z-index:9;display:flex;justify-content:end;pointer-events:none}
+.proto div{pointer-events:auto;display:flex;align-items:center;gap:.25rem;max-width:calc(100vw - 2rem);padding:.25rem;border:1px solid var(--border);border-radius:9rem;background:var(--card);box-shadow:0 .5rem 2rem rgb(0 0 0/.35)}
+.proto select{min-width:0;height:2rem;padding:0 .75rem;border:0;border-radius:9rem;background:var(--accent);color:var(--foreground);font:inherit}
+
+@media (width<40rem){
+  .site{grid-template-columns:1fr auto}
+  .search{order:3;grid-column:1/-1}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="site">
+  <a class="logo" href="#"><i></i>Emaki</a>
+  <div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search tags, artists…</div>
+  <button class="theme" type="button" aria-label="Switch theme"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/></svg></button>
+</header>
+<div class="line"></div>
+<div id="root"></div>
+<nav class="proto" aria-label="Prototype"><div id="proto"></div></nav>
+
+<script>
+const artists=[{"name": "enuru_01", "count": 13, "hot": {"id": 12756910, "image": "https://cdn.donmai.us/720x720/76/96/76961be338ec6e419a801db3d5090020.webp", "small": "https://cdn.donmai.us/360x360/76/96/76961be338ec6e419a801db3d5090020.jpg", "preview": "https://cdn.donmai.us/180x180/76/96/76961be338ec6e419a801db3d5090020.jpg", "w": 2480, "h": 3508}, "names": ["enuru_01", "エヌル"], "sites": ["Pixiv", "X"]}, {"name": "myticalcat", "count": 259, "hot": {"id": 12757003, "image": "https://cdn.donmai.us/720x720/9d/6c/9d6c2fdb62dc3f8f8befdeb745ecd600.webp", "small": "https://cdn.donmai.us/360x360/9d/6c/9d6c2fdb62dc3f8f8befdeb745ecd600.jpg", "preview": "https://cdn.donmai.us/180x180/9d/6c/9d6c2fdb62dc3f8f8befdeb745ecd600.jpg", "w": 4000, "h": 4000}, "names": ["myticalCat", "Not_a_whimsical_feline"], "sites": ["Pixiv", "X"]}, {"name": "shusuchii", "count": 608, "hot": {"id": 12757290, "image": "https://cdn.donmai.us/720x720/ca/38/ca38f2c533d51319861e29b4c86b2ce5.webp", "small": "https://cdn.donmai.us/360x360/ca/38/ca38f2c533d51319861e29b4c86b2ce5.jpg", "preview": "https://cdn.donmai.us/180x180/ca/38/ca38f2c533d51319861e29b4c86b2ce5.jpg", "w": 1050, "h": 1323}, "names": ["舒", "hana20000920", "S", "SHU", "SHU44", "shu0920", "Shu440920", "shushu440920", "shushushuchii", "𝗛𝗔𝗡𝗔"], "sites": ["Pixiv", "X", "Fanbox", "Bilibili", "Patreon"]}, {"name": "j_yak47", "count": 176, "hot": {"id": 12756059, "image": "https://cdn.donmai.us/720x720/2a/f8/2af86e10b555503b4308cd8cabc5694e.webp", "small": "https://cdn.donmai.us/360x360/2a/f8/2af86e10b555503b4308cd8cabc5694e.jpg", "preview": "https://cdn.donmai.us/180x180/2a/f8/2af86e10b555503b4308cd8cabc5694e.jpg", "w": 4093, "h": 2894}, "names": ["j.roswel", "j_mroswel", "j_roswel", "rozwel", "ロズ"], "sites": ["Pixiv", "X", "Fanbox"]}, {"name": "kazueru", "count": 45, "hot": {"id": 12756467, "image": "https://cdn.donmai.us/720x720/37/bd/37bd7a92bd00b53ba197c4aaeab6d848.webp", "small": "https://cdn.donmai.us/360x360/37/bd/37bd7a92bd00b53ba197c4aaeab6d848.jpg", "preview": "https://cdn.donmai.us/180x180/37/bd/37bd7a92bd00b53ba197c4aaeab6d848.jpg", "w": 2894, "h": 4093}, "names": ["かずえる", "_KAZelu", "Kazelu", "KAZelu_ssbu"], "sites": ["Pixiv", "X", "Skeb"]}, {"name": "li-mi", "count": 139, "hot": {"id": 12756843, "image": "https://cdn.donmai.us/720x720/31/0e/310e07f32e4489ec7bf0fd0f0cf49ee3.webp", "small": "https://cdn.donmai.us/360x360/31/0e/310e07f32e4489ec7bf0fd0f0cf49ee3.jpg", "preview": "https://cdn.donmai.us/180x180/31/0e/310e07f32e4489ec7bf0fd0f0cf49ee3.jpg", "w": 2480, "h": 4081}, "names": ["リ-ミ", "limi", "Limi7-7", "limi26", "LiMi775"], "sites": ["Pixiv", "X", "Bluesky", "Bilibili", "Weibo", "Rednote"]}, {"name": "rossy_(yowayowachimpo)", "count": 77, "hot": {"id": 12756223, "image": "https://cdn.donmai.us/720x720/08/70/08707622e2774a4f618237626f258161.webp", "small": "https://cdn.donmai.us/360x360/08/70/08707622e2774a4f618237626f258161.jpg", "preview": "https://cdn.donmai.us/180x180/08/70/08707622e2774a4f618237626f258161.jpg", "w": 6069, "h": 4493}, "names": ["メス描き", "yowayowachimpo"], "sites": ["Pixiv", "X", "Fanbox", "Skeb", "Bluesky"]}, {"name": "kinrup", "count": 17, "hot": {"id": 12757439, "image": "https://cdn.donmai.us/720x720/14/8e/148e606102503dd7d9eb31d5b69ea81e.webp", "small": "https://cdn.donmai.us/360x360/14/8e/148e606102503dd7d9eb31d5b69ea81e.jpg", "preview": "https://cdn.donmai.us/180x180/14/8e/148e606102503dd7d9eb31d5b69ea81e.jpg", "w": 1847, "h": 2575}, "names": ["KinRup", "Kinlup7466"], "sites": ["Pixiv", "X"]}, {"name": "arbiter1", "count": 306, "hot": {"id": 12757726, "image": "https://cdn.donmai.us/720x720/b3/b7/b3b7b056d82b786d6a73d0f6458b96f1.webp", "small": "https://cdn.donmai.us/360x360/b3/b7/b3b7b056d82b786d6a73d0f6458b96f1.jpg", "preview": "https://cdn.donmai.us/180x180/b3/b7/b3b7b056d82b786d6a73d0f6458b96f1.jpg", "w": 2000, "h": 2019}, "names": ["Muekenberger", "arbiter11a58384", "arbiter11able"], "sites": ["Pixiv", "X", "Fanbox", "Bluesky"]}, {"name": "mask_(boring_mask)", "count": 30, "hot": {"id": 12756248, "image": "https://cdn.donmai.us/720x720/dc/80/dc803f58cf61f764a0ba90651b3e74f8.webp", "small": "https://cdn.donmai.us/360x360/dc/80/dc803f58cf61f764a0ba90651b3e74f8.jpg", "preview": "https://cdn.donmai.us/180x180/dc/80/dc803f58cf61f764a0ba90651b3e74f8.jpg", "w": 720, "h": 720}, "names": ["boringmask", "mask", "医疗用品批发部"], "sites": ["Pixiv", "X", "Lofter"]}, {"name": "karaage_(xxxmido02)", "count": 434, "hot": {"id": 12755926, "image": "https://cdn.donmai.us/720x720/d8/60/d860ee08f64446be9198afae0df69444.webp", "small": "https://cdn.donmai.us/360x360/d8/60/d860ee08f64446be9198afae0df69444.jpg", "preview": "https://cdn.donmai.us/180x180/d8/60/d860ee08f64446be9198afae0df69444.jpg", "w": 1318, "h": 2048}, "names": ["オクラ", "オクラ丼", "唐揚げ", "imo_umai0202", "karaage", "okra", "okra_don", "okura", "xxxmido02"], "sites": ["Pixiv", "X", "Skeb", "Bluesky"]}, {"name": "junho", "count": 24, "hot": {"id": 12756817, "image": "https://cdn.donmai.us/720x720/8f/35/8f35f105b0b21490e3c10d368fca780b.webp", "small": "https://cdn.donmai.us/360x360/8f/35/8f35f105b0b21490e3c10d368fca780b.jpg", "preview": "https://cdn.donmai.us/180x180/8f/35/8f35f105b0b21490e3c10d368fca780b.jpg", "w": 2300, "h": 2300}, "names": ["JUNHO", "sigmman"], "sites": ["Pixiv", "X"]}, {"name": "takeawatch", "count": 114, "hot": {"id": 12754095, "image": "https://cdn.donmai.us/720x720/9e/5b/9e5bcb51fe2db991f592991afaf78f42.webp", "small": "https://cdn.donmai.us/360x360/9e/5b/9e5bcb51fe2db991f592991afaf78f42.jpg", "preview": "https://cdn.donmai.us/180x180/9e/5b/9e5bcb51fe2db991f592991afaf78f42.jpg", "w": 3920, "h": 4415}, "names": ["993004677", "taw", "带一个表", "带一个表丶"], "sites": ["Pixiv", "X", "Bilibili", "Weibo"]}, {"name": "hagami_mio", "count": 5, "hot": {"id": 12755806, "image": "https://cdn.donmai.us/720x720/76/33/763381b99cf84d48cfce2e96ccf8966d.webp", "small": "https://cdn.donmai.us/360x360/76/33/763381b99cf84d48cfce2e96ccf8966d.jpg", "preview": "https://cdn.donmai.us/180x180/76/33/763381b99cf84d48cfce2e96ccf8966d.jpg", "w": 2894, "h": 4093}, "names": ["葉海みお"], "sites": ["Pixiv"]}, {"name": "tansanlemon100", "count": 77, "hot": {"id": 12757551, "image": "https://cdn.donmai.us/720x720/d6/85/d68596b549f2305df2617b12ade7e171.webp", "small": "https://cdn.donmai.us/360x360/d6/85/d68596b549f2305df2617b12ade7e171.jpg", "preview": "https://cdn.donmai.us/180x180/d6/85/d68596b549f2305df2617b12ade7e171.jpg", "w": 1536, "h": 2048}, "names": ["炭酸Lemon", "炭酸れもん"], "sites": ["Pixiv", "X"]}, {"name": "yui_(jxwg3558)", "count": 8, "hot": {"id": 12757218, "image": "https://cdn.donmai.us/720x720/f3/ce/f3ce61677de4e975c67ad2b324c1fb03.webp", "small": "https://cdn.donmai.us/360x360/f3/ce/f3ce61677de4e975c67ad2b324c1fb03.jpg", "preview": "https://cdn.donmai.us/180x180/f3/ce/f3ce61677de4e975c67ad2b324c1fb03.jpg", "w": 3648, "h": 5472}, "names": ["yui"], "sites": ["Pixiv"]}, {"name": "zhongyuanqing", "count": 78, "hot": {"id": 12756634, "image": "https://cdn.donmai.us/720x720/e2/6e/e26e8cafe01e47dcc837ea444f8376c1.webp", "small": "https://cdn.donmai.us/360x360/e2/6e/e26e8cafe01e47dcc837ea444f8376c1.jpg", "preview": "https://cdn.donmai.us/180x180/e2/6e/e26e8cafe01e47dcc837ea444f8376c1.jpg", "w": 3043, "h": 5000}, "names": ["lzhongyuanzhiqing", "中原晴", "中原晴Krona"], "sites": ["Pixiv", "X", "Bilibili", "Weibo", "Lofter"]}, {"name": "fgo_si", "count": 72, "hot": {"id": 12756609, "image": "https://cdn.donmai.us/720x720/71/2d/712d75b1461de457fbba72e0e20926f3.webp", "small": "https://cdn.donmai.us/360x360/71/2d/712d75b1461de457fbba72e0e20926f3.jpg", "preview": "https://cdn.donmai.us/180x180/71/2d/712d75b1461de457fbba72e0e20926f3.jpg", "w": 1441, "h": 1948}, "names": ["ンナ〜", "buta_vs_tori", "🍖"], "sites": ["X"]}, {"name": "twomoon", "count": 392, "hot": {"id": 12755608, "image": "https://cdn.donmai.us/720x720/b3/3d/b33d082e32da159696f649ff9053507b.webp", "small": "https://cdn.donmai.us/360x360/b3/3d/b33d082e32da159696f649ff9053507b.jpg", "preview": "https://cdn.donmai.us/180x180/b3/3d/b33d082e32da159696f649ff9053507b.jpg", "w": 1939, "h": 2543}, "names": ["onetwomoon"], "sites": ["Pixiv", "X", "Fanbox", "Skeb"]}, {"name": "hendra", "count": 598, "hot": {"id": 12758832, "image": "https://cdn.donmai.us/720x720/6c/29/6c29e6a6ce6e03d2c55b28de4761ac43.webp", "small": "https://cdn.donmai.us/360x360/6c/29/6c29e6a6ce6e03d2c55b28de4761ac43.jpg", "preview": "https://cdn.donmai.us/180x180/6c/29/6c29e6a6ce6e03d2c55b28de4761ac43.jpg", "w": 2591, "h": 3624}, "names": ["へんどら", "tatsuyaf", "tattyan_d"], "sites": ["Pixiv", "X", "Fanbox", "Skeb", "Bluesky"]}, {"name": "yamanade38", "count": 42, "hot": {"id": 12757280, "image": "https://cdn.donmai.us/720x720/0e/fd/0efdf718e28c6a40a1a4dcc574be8214.webp", "small": "https://cdn.donmai.us/360x360/0e/fd/0efdf718e28c6a40a1a4dcc574be8214.jpg", "preview": "https://cdn.donmai.us/180x180/0e/fd/0efdf718e28c6a40a1a4dcc574be8214.jpg", "w": 3458, "h": 4677}, "names": ["なでしこやまと", "yamanadep"], "sites": ["Pixiv", "X"]}, {"name": "rikaz", "count": 85, "hot": {"id": 12756677, "image": "https://cdn.donmai.us/720x720/19/3b/193bdbbd0ecfb62adfc7eb01a9d3f674.webp", "small": "https://cdn.donmai.us/360x360/19/3b/193bdbbd0ecfb62adfc7eb01a9d3f674.jpg", "preview": "https://cdn.donmai.us/180x180/19/3b/193bdbbd0ecfb62adfc7eb01a9d3f674.jpg", "w": 3120, "h": 1492}, "names": ["Rasputin拉丝布丁", "Rapunzel"], "sites": ["Pixiv", "X", "Fanbox", "Bilibili", "Rednote"]}, {"name": "eturanyou", "count": 4, "hot": {"id": 12756666, "image": "https://cdn.donmai.us/720x720/98/7d/987db50c3359118d87e69472ffc02b49.webp", "small": "https://cdn.donmai.us/360x360/98/7d/987db50c3359118d87e69472ffc02b49.jpg", "preview": "https://cdn.donmai.us/180x180/98/7d/987db50c3359118d87e69472ffc02b49.jpg", "w": 2048, "h": 1152}, "names": [], "sites": ["X"]}, {"name": "ni7nia7", "count": 45, "hot": {"id": 12755517, "image": "https://cdn.donmai.us/720x720/1e/6e/1e6ec3bc17d7cf9c63e1e7b37868c383.webp", "small": "https://cdn.donmai.us/360x360/1e/6e/1e6ec3bc17d7cf9c63e1e7b37868c383.jpg", "preview": "https://cdn.donmai.us/180x180/1e/6e/1e6ec3bc17d7cf9c63e1e7b37868c383.jpg", "w": 934, "h": 1321}, "names": ["Ni7", "Ni7NiA7"], "sites": ["Pixiv", "X", "Skeb"]}, {"name": "karepack", "count": 344, "hot": {"id": 12755463, "image": "https://cdn.donmai.us/720x720/cf/e3/cfe329d211c02be3930fb539e4967d75.webp", "small": "https://cdn.donmai.us/360x360/cf/e3/cfe329d211c02be3930fb539e4967d75.jpg", "preview": "https://cdn.donmai.us/180x180/cf/e3/cfe329d211c02be3930fb539e4967d75.jpg", "w": 1416, "h": 913}, "names": ["kare", "KAREPACK", "karepack77", "karepack7715", "KAREPACK#8700"], "sites": ["Pixiv", "X", "Fanbox", "Instagram"]}, {"name": "alp5qb", "count": 8, "hot": {"id": 12757540, "image": "https://cdn.donmai.us/720x720/25/e9/25e9a4b726375dd2379c8fde029ea1d7.webp", "small": "https://cdn.donmai.us/360x360/25/e9/25e9a4b726375dd2379c8fde029ea1d7.jpg", "preview": "https://cdn.donmai.us/180x180/25/e9/25e9a4b726375dd2379c8fde029ea1d7.jpg", "w": 1224, "h": 1349}, "names": ["IwoxKh", "onigirikororinn", "rumya", "☁️", "るみゃ", "🍙"], "sites": ["X"]}, {"name": "yunanda", "count": 1, "hot": {"id": 12755873, "image": "https://cdn.donmai.us/720x720/f6/4a/f64ac5d338e5083edf735d3a774c31c4.webp", "small": "https://cdn.donmai.us/360x360/f6/4a/f64ac5d338e5083edf735d3a774c31c4.jpg", "preview": "https://cdn.donmai.us/180x180/f6/4a/f64ac5d338e5083edf735d3a774c31c4.jpg", "w": 1000, "h": 700}, "names": ["ゆなんだ", "yu_yunanda7"], "sites": ["X"]}, {"name": "upsik1021", "count": 2, "hot": {"id": 12758005, "image": "https://cdn.donmai.us/720x720/e6/9e/e69ecfae8dcbd1885464fa092f62ea76.webp", "small": "https://cdn.donmai.us/360x360/e6/9e/e69ecfae8dcbd1885464fa092f62ea76.jpg", "preview": "https://cdn.donmai.us/180x180/e6/9e/e69ecfae8dcbd1885464fa092f62ea76.jpg", "w": 1471, "h": 2636}, "names": ["업식"], "sites": ["X"]}, {"name": "zcx21177061994", "count": 13, "hot": {"id": 12757998, "image": "https://cdn.donmai.us/720x720/10/a1/10a1a674f0305852eb022d498dbe3f28.webp", "small": "https://cdn.donmai.us/360x360/10/a1/10a1a674f0305852eb022d498dbe3f28.jpg", "preview": "https://cdn.donmai.us/180x180/10/a1/10a1a674f0305852eb022d498dbe3f28.jpg", "w": 1402, "h": 2048}, "names": ["五月病", "zcx21177061994", "光夏", "kk9aEONFURCWEke"], "sites": ["Pixiv", "X"]}, {"name": "logkey", "count": 22, "hot": {"id": 12755756, "image": "https://cdn.donmai.us/720x720/00/80/00806642adf4f0bb0a851f3322c274a6.webp", "small": "https://cdn.donmai.us/360x360/00/80/00806642adf4f0bb0a851f3322c274a6.jpg", "preview": "https://cdn.donmai.us/180x180/00/80/00806642adf4f0bb0a851f3322c274a6.jpg", "w": 4000, "h": 5016}, "names": ["0A_Studio", "artdi_0a", "l_o_g_key", "LogKey00", "LogKwork"], "sites": ["Pixiv", "X", "Fanbox", "Instagram", "YouTube"]}];
+
+const home='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>';
+const chevron='<li aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></li>';
+const $=id=>document.getElementById(id);
+const compact=n=>n.toLocaleString('en-US',{notation:'compact'});
+const escape=text=>text.replace(/[&<>"]/g,c=>`&#${c.charCodeAt()};`);
+const picture=(a,index,small)=>`<span class="pic" style="background-image:url('${a.hot.preview}')"><img src="${small?a.hot.small:a.hot.image}" alt="" loading="${index<12?'eager':'lazy'}"></span>`;
+const count=a=>`${compact(a.count)} ${a.count===1?'post':'posts'}`;
+const small=text=>text?`<span class="small">${escape(text)}</span>`:'';
+const text={
+  b:a=>small(count(a)),
+  d:a=>small(count(a)),
+  e:a=>small([count(a),a.names[0]].filter(Boolean).join(' · '))+small(a.sites.slice(0,4).join(' · ')),
+  f:a=>small(a.names.slice(0,4).join(', '))+small(a.sites.slice(0,5).join(' · ')),
+};
+
+const card=(a,index,kind)=>`<li><a class="artist" href="#">${picture(a,index,kind==='f')}<span class="text"><span class="name">${a.name}</span>${text[kind](a)}</span>${kind==='f'?`<span class="count">${count(a)}</span>`:''}</a></li>`;
+
+function render(kind){
+  $('root').innerHTML=`<main class="page"><nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="#" aria-label="Home">${home}</a></li>${chevron}<li aria-current="page">Artists</li></ol></nav>
+<h1>Artists</h1><p class="intro">Behind the posts that are hot right now</p>
+<ul class="artists ${kind}">${artists.map((a,i)=>card(a,i,kind)).join('')}</ul></main>`;
+  history.replaceState(null,'',`#${kind}`);
+  $('kind').value=kind;
+}
+
+$('proto').innerHTML='<select id="kind" aria-label="Card"><option value="e">Thẻ profile</option><option value="d">Ảnh tròn</option><option value="f">Danh sách (đã chọn)</option><option value="b">1 ảnh ngang</option></select>';
+$('kind').onchange=e=>{render(e.target.value);scrollTo(0,0)};
+document.querySelector('.theme').onclick=()=>document.documentElement.classList.toggle('dark');
+document.addEventListener('click',e=>{if(e.target.closest('a[href="#"]'))e.preventDefault()});
+render(location.hash.match(/^#([bdef])$/)?.[1]??'f');
+</script>
+</body>
+</html>

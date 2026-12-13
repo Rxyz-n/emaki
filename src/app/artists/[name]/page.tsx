@@ -95,8 +95,11 @@ async function ArtistContent({ params, searchParams }: Props) {
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
-            {/* Not a link: there is no /artists page yet. */}
-            <BreadcrumbItem className="shrink-0">Artists</BreadcrumbItem>
+            <BreadcrumbItem className="shrink-0">
+              <BreadcrumbLink asChild>
+                <Link href="/artists">Artists</Link>
+              </BreadcrumbLink>
+            </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
               <BreadcrumbPage>{name}</BreadcrumbPage>
