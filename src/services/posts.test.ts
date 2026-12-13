@@ -30,6 +30,7 @@ function apiPost(id: number, fields = {}) {
     file_ext: "png",
     parent_id: null,
     has_visible_children: false,
+    rating: "g",
     media_asset: {
       duration: null,
       variants: [
@@ -565,55 +566,93 @@ describe("getPost", () => {
 });
 
 describe("getRelatedPosts", () => {
+  type Fields = { parent_id?: number; rating?: string; is_deleted?: boolean };
+
+  /** Danbooru with only these posts. Gives the ids of the row that post 1 shows. */
+  async function relatedIds(
+    posts: Record<number, Fields>,
+    rating: "all" | "safe" | "nsfw" = "safe",
+  ) {
+    const all = Object.entries(posts).map(([id, fields]) =>
+      apiPost(Number(id), {
+        has_visible_children: Object.values(posts).some(
+          (child) => child.parent_id === Number(id) && !child.is_deleted,
+        ),
+        ...fields,
+      }),
+    );
+    const post = await postFrom(all.find(({ id }) => id === 1));
+    fetchMock.mockReset();
+    fetchMock.mockImplementation(async (url) => {
+      const tags = new URL(String(url)).searchParams.get("tags");
+      const parentId = Number(tags?.match(/^parent:(\d+)$/)?.[1]);
+      return Response.json(
+        all.filter(
+          ({ id, parent_id }) =>
+            id === parentId || Number(parent_id) === parentId,
+        ),
+      );
+    });
+    return (await getRelatedPosts(post, rating)).map(({ id }) => id);
+  }
+
   it("does not ask when the post has no parent or child", async () => {
-    const post = await postFrom();
-    fetchMock.mockClear();
-    expect(await getRelatedPosts(post, "safe")).toEqual([]);
+    expect(await relatedIds({ 1: {} })).toEqual([]);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("lists the parent first, then its children from old to new", async () => {
-    const post = await postFrom({ parent_id: 7 });
-    fetchMock.mockReset();
-    fetchMock.mockResolvedValue(
-      Response.json([
-        apiPost(9, { parent_id: 7 }),
-        apiPost(7),
-        apiPost(1, { parent_id: 7 }),
-      ]),
-    );
-    const related = await getRelatedPosts(post, "safe");
-    expect(requestedParams().get("tags")).toBe("parent:7 rating:g");
-    expect(related.map(({ id }) => id)).toEqual([7, 1, 9]);
+    const posts = { 9: { parent_id: 7 }, 7: {}, 1: { parent_id: 7 } };
+    expect(await relatedIds(posts)).toEqual([7, 1, 9]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it("asks for the post's own children when it has no parent", async () => {
-    const post = await postFrom({ has_visible_children: true });
-    fetchMock.mockReset();
-    fetchMock.mockResolvedValue(Response.json([apiPost(9), apiPost(1)]));
-    await getRelatedPosts(post, "all");
-    expect(requestedParams().get("tags")).toBe("parent:1");
+  it("lists the children of a post without a parent", async () => {
+    const posts = { 1: {}, 9: { parent_id: 1 }, 8: { parent_id: 1 } };
+    expect(await relatedIds(posts)).toEqual([1, 8, 9]);
   });
 
-  it("keeps the current post even when the filter leaves it out", async () => {
-    const post = await postFrom({ parent_id: 7, rating: "e" });
-    fetchMock.mockResolvedValue(Response.json([apiPost(9), apiPost(7)]));
-    const related = await getRelatedPosts(post, "safe");
-    expect(related.map(({ id }) => id)).toEqual([7, 1, 9]);
+  it.each([
+    ["top", { 1: {}, 2: { parent_id: 1 }, 3: { parent_id: 1 } }, 1, 2, 3],
+    ["middle", { 2: {}, 1: { parent_id: 2 }, 3: { parent_id: 2 } }, 2, 1, 3],
+    ["end", { 2: {}, 3: { parent_id: 2 }, 1: { parent_id: 3 } }, 2, 1, 3],
+  ])("lists every level from the %s", async (_, levels, ...ids) => {
+    const posts = { ...levels, 4: { parent_id: 2 }, 5: { parent_id: 3 } };
+    expect(await relatedIds(posts)).toEqual([...ids, 4, 5]);
   });
 
-  it("leaves out deleted posts", async () => {
-    const post = await postFrom({ parent_id: 7 });
-    fetchMock.mockResolvedValue(
-      Response.json([apiPost(9, { is_deleted: true }), apiPost(7)]),
-    );
-    const related = await getRelatedPosts(post, "safe");
-    expect(related.map(({ id }) => id)).toEqual([7, 1]);
+  it("finds posts past one that the rating or a deletion leaves out", async () => {
+    const posts = {
+      1: { parent_id: 2 },
+      2: { parent_id: 3, rating: "e" },
+      3: { parent_id: 4, is_deleted: true },
+      4: {},
+    };
+    expect(await relatedIds(posts)).toEqual([4, 1]);
+  });
+
+  it("filters by rating but keeps the current post", async () => {
+    const posts = {
+      1: { parent_id: 2, rating: "e" },
+      2: {},
+      3: { parent_id: 2, rating: "s" },
+      4: { parent_id: 2, rating: "q" },
+    };
+    expect(await relatedIds(posts, "safe")).toEqual([2, 1]);
+    expect(await relatedIds(posts, "nsfw")).toEqual([1, 4]);
+    expect(await relatedIds(posts, "all")).toEqual([2, 1, 3, 4]);
   });
 
   it("is empty when only the current post is left", async () => {
-    const post = await postFrom({ parent_id: 7 });
-    fetchMock.mockResolvedValue(Response.json([apiPost(1)]));
-    expect(await getRelatedPosts(post, "safe")).toEqual([]);
+    const posts = { 1: { parent_id: 2 }, 2: { is_deleted: true } };
+    expect(await relatedIds(posts)).toEqual([]);
+  });
+
+  it("stops after 10 requests", async () => {
+    const chain = Object.fromEntries(
+      Array.from({ length: 30 }, (_, i) => [i + 1, { parent_id: i + 2 }]),
+    );
+    expect(await relatedIds(chain)).toHaveLength(11);
+    expect(fetchMock).toHaveBeenCalledTimes(10);
   });
 });

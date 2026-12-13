@@ -49,6 +49,7 @@ type ApiPost = {
   parent_id: number | null;
   has_visible_children: boolean;
   is_deleted: boolean;
+  rating: keyof typeof ratingNames;
   media_asset: {
     duration: number | null;
     variants?: { type: string; url: string }[];
@@ -75,7 +76,6 @@ type ApiPostDetails = ApiPost & {
   created_at: string;
   score: number;
   fav_count: number;
-  rating: keyof typeof ratingNames;
   source: string;
   pixiv_id: number | null;
   file_size: number;
@@ -109,7 +109,7 @@ export type PostDetails = RelatedPost & {
   width: number;
   height: number;
   parentId: number | null;
-  hasRelated: boolean;
+  hasChildren: boolean;
   /** Null if the post is banned. */
   media: PostMedia | null;
   date: string;
@@ -147,6 +147,8 @@ const feedTags: Record<FeedTab, () => string> = {
 
 // "Sensitive" posts (rating:s) are only in All: too much for Safe, too little for NSFW.
 const ratingTags = { all: "", safe: "rating:g", nsfw: "rating:q,e" };
+// The same, for posts that are already here.
+const ratingLetters = { all: "gsqe", safe: "g", nsfw: "qe" };
 
 // GIFs and other animations count as images. Video is what needs a player.
 const typeTags = {
@@ -371,7 +373,7 @@ export async function getPost(id: number): Promise<PostDetails | null> {
     width: post.image_width,
     height: post.image_height,
     parentId: post.parent_id,
-    hasRelated: hasRelated(post),
+    hasChildren: post.has_visible_children,
     media,
     // Danbooru's days follow New York time.
     date: new Date(post.created_at).toLocaleDateString("en-GB", {
@@ -400,40 +402,71 @@ export async function getPost(id: number): Promise<PostDetails | null> {
   };
 }
 
-async function getFamily(parentId: number, rating: Rating) {
+/** A post and its children. Not filtered: a post that is left out can still link the others. */
+async function getFamily(parentId: number) {
   "use cache";
   cacheLife("minutes");
 
   const posts = await api<ApiPost[]>(
     "/posts.json",
-    new URLSearchParams({
-      // Finds the parent too.
-      tags: [`parent:${parentId}`, ratingTags[rating]]
-        .filter(Boolean)
-        .join(" "),
-      limit: "200",
-    }),
+    // Finds the parent too.
+    new URLSearchParams({ tags: `parent:${parentId}`, limit: "200" }),
   );
-  return posts
-    .filter((post) => !post.is_deleted)
-    .map(toRelated)
-    .filter((post) => post.thumbnailUrl);
+  return posts.map((post) => ({
+    ...toRelated(post),
+    parentId: post.parent_id,
+    hasChildren: post.has_visible_children,
+    isDeleted: post.is_deleted,
+    rating: post.rating,
+  }));
 }
 
-/** The parent, then its children from old to new. Always has the post itself, and is empty if that is the only one. */
+// Danbooru finds only one level at a time. Families rarely need more than 4 requests.
+const maxFamilyRequests = 10;
+
+/** All posts linked as parent and child, over every level: the top one, then the others from old to new. Always has the post itself, and is empty if that is the only one. */
 export async function getRelatedPosts(
   post: PostDetails,
   rating: Rating,
 ): Promise<RelatedPost[]> {
-  if (!post.hasRelated) return [];
-  const { id, copyright, artist, thumbnailUrl } = post;
-  const parentId = post.parentId ?? id;
-  const family = await getFamily(parentId, rating);
-  const others = family.filter((related) => related.id !== id);
-  if (!others.length) return [];
-  const order = (related: RelatedPost) =>
-    related.id === parentId ? 0 : related.id;
-  return [...others, { id, copyright, artist, thumbnailUrl }].toSorted(
-    (a, b) => order(a) - order(b),
-  );
+  type Links = Pick<PostDetails, "id" | "parentId" | "hasChildren">;
+  const asked = new Set<number>();
+  const nextIds = (posts: Links[]) => {
+    const ids = posts.flatMap(({ id, parentId, hasChildren }) => [
+      ...(parentId !== null ? [parentId] : []),
+      ...(hasChildren ? [id] : []),
+    ]);
+    return [...new Set(ids)]
+      .filter((id) => !asked.has(id))
+      .slice(0, maxFamilyRequests - asked.size);
+  };
+
+  const others = new Map<number, RelatedPost & Links>();
+  let ids = nextIds([post]);
+  while (ids.length) {
+    ids.forEach((id) => asked.add(id));
+    const found = (await Promise.all(ids.map(getFamily))).flat();
+    for (const related of found) {
+      if (
+        related.id !== post.id &&
+        related.thumbnailUrl &&
+        !related.isDeleted &&
+        ratingLetters[rating].includes(related.rating)
+      )
+        others.set(related.id, related);
+    }
+    ids = nextIds(found);
+  }
+  if (!others.size) return [];
+
+  // Only the top one has no parent.
+  const order = ({ id, parentId }: Links) => (parentId === null ? 0 : id);
+  return [...others.values(), post]
+    .toSorted((a, b) => order(a) - order(b))
+    .map(({ id, copyright, artist, thumbnailUrl }) => ({
+      id,
+      copyright,
+      artist,
+      thumbnailUrl,
+    }));
 }
