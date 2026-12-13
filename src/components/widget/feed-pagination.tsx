@@ -9,32 +9,31 @@ import {
   PaginationItem,
   PaginationLink,
 } from "@/components/ui/pagination";
+import { PageKeys } from "@/components/widget/page-keys";
 import { pageHref, pageItems } from "@/lib/utils";
 import { getLastPage, type FeedTab, type PostQuery } from "@/services/posts";
 
 type Props = { href: string; page: number };
 
-/** Without `page` it is dimmed, so the numbers don't move when there is nowhere to go. */
+/** Without `href` it is dimmed, so the numbers don't move when there is nowhere to go. */
 function StepLink({
   label,
   href,
-  page,
   children,
 }: {
   label: string;
-  href: string;
-  page: number | null;
+  href: string | null;
   children: ReactNode;
 }) {
   return (
     <PaginationItem>
-      {page === null ? (
+      {href === null ? (
         <PaginationLink asChild className="pointer-events-none opacity-50">
           <span aria-hidden>{children}</span>
         </PaginationLink>
       ) : (
         <PaginationLink asChild>
-          <Link href={pageHref(href, page)} aria-label={label} title={label}>
+          <Link href={href} aria-label={label} title={label}>
             {children}
           </Link>
         </PaginationLink>
@@ -45,14 +44,14 @@ function StepLink({
 
 function PageLinks({ href, page, lastPage }: Props & { lastPage: number }) {
   if (page === 1 && lastPage === 1) return null;
+  const previous =
+    page > 1 ? pageHref(href, Math.min(page - 1, lastPage)) : null;
+  const next = page < lastPage ? pageHref(href, page + 1) : null;
   return (
     <Pagination className="pt-8">
+      <PageKeys previous={previous} next={next} />
       <PaginationContent>
-        <StepLink
-          label="Previous page"
-          href={href}
-          page={page > 1 ? Math.min(page - 1, lastPage) : null}
-        >
+        <StepLink label="Previous page" href={previous}>
           <ChevronLeft animated={false} />
         </StepLink>
         {pageItems(page, lastPage).map((item, index) => (
@@ -68,11 +67,7 @@ function PageLinks({ href, page, lastPage }: Props & { lastPage: number }) {
             )}
           </PaginationItem>
         ))}
-        <StepLink
-          label="Next page"
-          href={href}
-          page={page < lastPage ? page + 1 : null}
-        >
+        <StepLink label="Next page" href={next}>
           <ChevronRight animated={false} />
         </StepLink>
       </PaginationContent>
