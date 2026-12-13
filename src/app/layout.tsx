@@ -3,6 +3,7 @@ import { Be_Vietnam_Pro, JetBrains_Mono } from "next/font/google";
 
 import "./globals.css";
 
+import { Footer } from "@/layout/footer";
 import { Header } from "@/layout/header";
 import { themeScript } from "@/lib/theme";
 import { QueryClientProvider } from "@/providers/query-client-provider";
@@ -37,8 +38,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body>
         <QueryClientProvider>
-          <Header />
-          {children}
+          {/* `w-full`: flex items with `mx-auto` are otherwise only as wide as their content. */}
+          <div className="flex min-h-dvh flex-col *:w-full">
+            <Header />
+            {children}
+            <Footer />
+          </div>
         </QueryClientProvider>
       </body>
     </html>

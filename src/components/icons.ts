@@ -11,6 +11,7 @@ export {
   Close,
   Ellipsis,
   Filter,
+  Github,
   Home,
   Moon,
   Play,

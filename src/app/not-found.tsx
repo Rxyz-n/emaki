@@ -9,8 +9,8 @@ import { Button } from "@/components/ui/button";
  */
 export default function NotFound() {
   return (
-    // Fills the screen below the header, which is 5.25rem tall, or 8.75rem on phones.
-    <main className="flex min-h-[calc(100dvh-5.25rem)] flex-col items-center justify-center border-t px-6 py-16 text-center max-sm:min-h-[calc(100dvh-8.75rem)]">
+    // Fills the screen between the header and the footer.
+    <main className="flex flex-1 flex-col items-center justify-center border-t px-6 py-16 text-center">
       {/* Not next/image: the inside of the drawing takes the text color of this element. */}
       <svg
         aria-hidden
