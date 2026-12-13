@@ -70,11 +70,13 @@ export function Feed({
   page,
   layout,
   firstPage,
+  hideArtist,
 }: PostQuery & {
   tab: FeedTab;
   page?: number;
   layout: FeedLayout;
   firstPage: Promise<FeedPage | null>;
+  hideArtist?: boolean;
 }) {
   const initialPage = use(firstPage);
   const startPage = page ? `${page}` : null;
@@ -120,6 +122,7 @@ export function Feed({
         posts={posts}
         loadingMore={isFetchingNextPage}
         onNearEnd={loadMore}
+        hideArtist={hideArtist}
       />
       <div role="status" className="sr-only">
         {isFetchingNextPage && "Loading more posts"}

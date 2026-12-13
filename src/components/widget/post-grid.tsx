@@ -11,10 +11,12 @@ export function PostGrid({
   posts,
   loadingMore,
   onNearEnd,
+  hideArtist,
 }: {
   posts: Post[];
   loadingMore: boolean;
   onNearEnd: () => void;
+  hideArtist?: boolean;
 }) {
   return (
     <>
@@ -22,7 +24,12 @@ export function PostGrid({
         {posts.map((post, index) => (
           // min-w-0: a long artist name must not widen its column.
           <li key={post.id} className="min-w-0">
-            <PostCard data={post} index={index} square />
+            <PostCard
+              data={post}
+              index={index}
+              square
+              hideArtist={hideArtist}
+            />
           </li>
         ))}
         {loadingMore &&

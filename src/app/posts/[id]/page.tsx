@@ -189,6 +189,7 @@ function Details({ post }: { post: PostDetails }) {
         <TagGroup
           label="Artist"
           names={post.tags.artist}
+          category="artist"
           className="text-tag-artist"
         />
         <TagGroup

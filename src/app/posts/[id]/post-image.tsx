@@ -5,15 +5,8 @@ import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useMediaQuery } from "@/hooks/use-media-query";
-import { formatBytes } from "@/lib/utils";
+import { formatBytes, preloadImage } from "@/lib/utils";
 import type { PostMedia } from "@/services/posts";
-
-/** Resolves when the image can be shown at once. */
-function preloadImage(url: string) {
-  const image = document.createElement("img");
-  image.src = url;
-  return image.decode();
-}
 
 /** Shows the sample first, then the original in its place. Large originals wait for a button. */
 export function PostImage({

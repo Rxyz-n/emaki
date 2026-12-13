@@ -27,6 +27,12 @@ export function decodeTag(param: string) {
   }
 }
 
+/** Link to the posts with this tag. Artists have their own kind of page. */
+export function tagHref(name: string, category?: string) {
+  const path = category === "artist" ? "artists" : "tags";
+  return `/${path}/${encodeURIComponent(name)}`;
+}
+
 /** Link to one page of the feed at `href`. Opens at the feed, not at the top of the site. */
 export function pageHref(href: string, page: number) {
   if (page === 1) return `${href}#feed`;
@@ -82,6 +88,13 @@ export function dtextIntro(body: string): string {
       .replace(/\s+/g, " ")
       .trim()
   );
+}
+
+/** Only in the browser. Resolves when the image can be shown at once. */
+export function preloadImage(url: string) {
+  const image = document.createElement("img");
+  image.src = url;
+  return image.decode();
 }
 
 /** File sizes as `856 KB` or `18.5 MB`. */

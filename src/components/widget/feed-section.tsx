@@ -12,7 +12,7 @@ import { SegmentedLinks } from "./segmented-control";
 
 /**
  * The bar with the tabs and the Advanced button, then the posts.
- * `page`: not in infinite scroll. `view`: only on the home page.
+ * `page`: not in infinite scroll. `view`: only on the home page. `hideArtist`: only on the page of the artist.
  */
 export function FeedSection({
   links,
@@ -23,6 +23,7 @@ export function FeedSection({
   page,
   view,
   firstPage,
+  hideArtist,
 }: {
   links: ComponentProps<typeof SegmentedLinks>["links"];
   tab: FeedTab;
@@ -32,6 +33,7 @@ export function FeedSection({
   page?: number;
   view?: HomeView;
   firstPage: Promise<FeedPage | null>;
+  hideArtist?: boolean;
 }) {
   const { rating, type, tag } = query;
   const href = links.find((link) => link.active)?.href ?? "/";
@@ -63,6 +65,7 @@ export function FeedSection({
             page={page}
             layout={layout}
             firstPage={firstPage}
+            hideArtist={hideArtist}
           />
         </Suspense>
         {page && (

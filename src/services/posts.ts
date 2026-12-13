@@ -27,7 +27,9 @@ export type Post = {
   width: number;
   height: number;
   copyright: string;
+  /** All names as one text, or "Unknown artist". */
   artist: string;
+  artists: string[];
   isVideo: boolean;
   /** In seconds. Only for posts that move. */
   duration: number | null;
@@ -235,6 +237,7 @@ function toPost(post: ApiPost): Post[] {
       height: post.image_height,
       copyright: copyrightName(post),
       artist: artistNames(post),
+      artists: post.tag_string_artist.split(" ").filter(Boolean),
       isVideo: isVideo(post),
       duration: post.media_asset.duration,
       hasRelated: hasRelated(post),
@@ -268,6 +271,49 @@ export async function getFeedPage(
   const last = posts.at(-1);
   const nextPage = tab === "new" ? `b${last?.id}` : `${Number(page ?? 1) + 1}`;
   return { posts: posts.flatMap(toPost), nextPage: last ? nextPage : null };
+}
+
+export type Banner = {
+  /** What to show first. */
+  url: string;
+  /** Null if `url` should stay: the original is very large, or not a still image. */
+  originalUrl: string | null;
+  width: number;
+  height: number;
+};
+
+/** The image for the top of an artist's page: the first post of the Top tab, of any type. Null if there is none. */
+export async function getBanner(
+  artist: string,
+  rating: Rating,
+): Promise<Banner | null> {
+  "use cache";
+  cacheLife("hours");
+
+  const posts = await api<(ApiPost & Pick<ApiPostDetails, "file_size">)[]>(
+    "/posts.json",
+    new URLSearchParams({
+      tags: searchTags("top-all", { rating, type: "all", tag: artist }),
+      limit: `${pageSize}`,
+    }),
+  );
+  for (const post of posts) {
+    const [card] = toPost(post);
+    if (!card || !post.file_url) continue;
+    const { width, height, imageUrl, duration } = card;
+    if (duration !== null)
+      return { url: imageUrl, originalUrl: null, width, height };
+    const sample = post.media_asset.variants?.find(
+      (variant) => variant.type === "sample",
+    );
+    return {
+      url: sample?.url ?? post.file_url,
+      originalUrl: post.file_size < 10_000_000 ? post.file_url : null,
+      width,
+      height,
+    };
+  }
+  return null;
 }
 
 /** The number of the last page, at least 1. */

@@ -23,7 +23,7 @@ import {
   PopoverAnchor,
   PopoverContent,
 } from "@/components/overlay/popover";
-import { cn, maxTagLength } from "@/lib/utils";
+import { cn, maxTagLength, tagHref } from "@/lib/utils";
 import type { TagSuggestion } from "@/services/tags";
 
 const tagColors = {
@@ -33,8 +33,6 @@ const tagColors = {
   character: "text-tag-character",
   meta: "text-foreground",
 };
-
-const tagHref = (name: string) => `/tags/${encodeURIComponent(name)}`;
 
 const suggestionsQuery = (text: string) =>
   queryOptions({
@@ -100,15 +98,16 @@ export function TagSearch() {
     inputRef.current?.blur();
   };
 
-  const openTag = (name: string) => {
-    router.push(tagHref(name));
+  const openTag = (name: string, category?: string) => {
+    router.push(tagHref(name, category));
     select(name);
   };
 
   const onSubmit = async (event: SubmitEvent) => {
     event.preventDefault();
     if (!text) return;
-    if (shown && chosenIndex !== -1) return openTag(tags[chosenIndex].name);
+    if (shown && chosenIndex !== -1)
+      return openTag(tags[chosenIndex].name, tags[chosenIndex].category);
     // Still the tag selected last. The best match for its name can be another tag.
     if (text === chosen) return openTag(text);
     setOpen(true);
@@ -116,7 +115,8 @@ export function TagSearch() {
     const [best] = await queryClient
       .fetchQuery(suggestionsQuery(text))
       .catch(() => []);
-    if (best && document.activeElement === inputRef.current) openTag(best.name);
+    if (best && document.activeElement === inputRef.current)
+      openTag(best.name, best.category);
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -214,7 +214,7 @@ export function TagSearch() {
               role="option"
               aria-selected={index === activeIndex}
               tabIndex={-1}
-              href={tagHref(name)}
+              href={tagHref(name, category)}
               // The list changes with every letter.
               prefetch={false}
               onNavigate={() => select(name)}

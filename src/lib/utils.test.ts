@@ -13,6 +13,7 @@ import {
   pickUnseen,
   postTitle,
   sourceLink,
+  tagHref,
 } from "./utils";
 
 describe("formatDuration", () => {
@@ -36,6 +37,21 @@ describe("decodeTag", () => {
   it("keeps a tag that is already decoded", () => {
     expect(decodeTag("fate/grand_order")).toBe("fate/grand_order");
     expect(decodeTag("100%_orange_juice")).toBe("100%_orange_juice");
+  });
+});
+
+describe("tagHref", () => {
+  it("links to the tag page", () => {
+    expect(tagHref("fate/grand_order", "copyright")).toBe(
+      "/tags/fate%2Fgrand_order",
+    );
+    expect(tagHref("solo")).toBe("/tags/solo");
+  });
+
+  it("links artists to their own page", () => {
+    expect(tagHref("chizu_(421ooouy)", "artist")).toBe(
+      "/artists/chizu_(421ooouy)",
+    );
   });
 });
 

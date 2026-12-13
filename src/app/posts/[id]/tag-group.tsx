@@ -6,7 +6,7 @@ import { flushSync } from "react-dom";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { cn, tagHref } from "@/lib/utils";
 
 const shownTags = 12;
 // A button that shows only a few more tags is not worth its place.
@@ -16,10 +16,12 @@ const maxTags = 15;
 export function TagGroup({
   label,
   names,
+  category,
   className,
 }: {
   label: string;
   names: string[];
+  category?: "artist";
   className?: string;
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -50,7 +52,7 @@ export function TagGroup({
                 className,
               )}
             >
-              <Link href={`/tags/${encodeURIComponent(name)}`}>#{name}</Link>
+              <Link href={tagHref(name, category)}>#{name}</Link>
             </Badge>
           </li>
         ))}

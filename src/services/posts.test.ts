@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  getBanner,
   getDailyRanking,
   getFeedPage,
   getLastPage,
@@ -127,6 +128,7 @@ describe("getFeedPage", () => {
         height: 1600,
         copyright: "blue archive",
         artist: "some_artist",
+        artists: ["some_artist"],
         isVideo: false,
         duration: null,
         hasRelated: false,
@@ -246,6 +248,7 @@ describe("getFeedPage", () => {
       ["a, b", "x y"],
       ["Unknown artist", ""],
     ]);
+    expect(posts.map(({ artists }) => artists)).toEqual([["a", "b"], []]);
   });
 
   it("drops hidden posts but still pages past them", async () => {
@@ -303,6 +306,83 @@ describe("getDailyRanking", () => {
     fetchMock.mockResolvedValue(Response.json([]));
     await getDailyRanking("safe");
     expect(requestedParams().get("tags")).toContain("date:2026-12-10");
+  });
+});
+
+describe("getBanner", () => {
+  const withSample = (id: number, duration: number | null = null) => {
+    const { media_asset } = apiPost(id);
+    const sample = {
+      type: "sample",
+      url: `https://cdn.donmai.us/sample/sample-${id}.jpg`,
+    };
+    return {
+      media_asset: { duration, variants: [...media_asset.variants, sample] },
+    };
+  };
+
+  it("is the best post of the artist in this rating", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json([
+        apiPost(1, { ...withSample(1), file_size: 5_300_000 }),
+        apiPost(2),
+      ]),
+    );
+    expect(await getBanner("wlop", "safe")).toEqual({
+      url: "https://cdn.donmai.us/sample/sample-1.jpg",
+      originalUrl: "https://cdn.donmai.us/original/1.png",
+      width: 1200,
+      height: 1600,
+    });
+    expect(requestedParams().get("tags")).toBe("wlop order:score rating:g");
+  });
+
+  it("skips posts without an image", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json([
+        apiPost(1, { file_url: undefined }),
+        apiPost(2, { file_size: 1_000_000 }),
+      ]),
+    );
+    expect(await getBanner("wlop", "safe")).toMatchObject({
+      originalUrl: "https://cdn.donmai.us/original/2.png",
+    });
+  });
+
+  it("is null if there are no images", async () => {
+    fetchMock.mockResolvedValue(Response.json([]));
+    expect(await getBanner("wlop", "safe")).toBeNull();
+  });
+
+  it("shows the original at once if there is no sample", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json([apiPost(1, { file_size: 90_000 })]),
+    );
+    expect(await getBanner("wlop", "safe")).toMatchObject({
+      url: "https://cdn.donmai.us/original/1.png",
+    });
+  });
+
+  it("keeps the sample of an original of 10 MB or more", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json([apiPost(1, { ...withSample(1), file_size: 10_000_000 })]),
+    );
+    expect(await getBanner("wlop", "safe")).toMatchObject({
+      url: "https://cdn.donmai.us/sample/sample-1.jpg",
+      originalUrl: null,
+    });
+  });
+
+  it("shows a still of posts that move", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json([
+        apiPost(1, { ...withSample(1, 4.2), file_ext: "zip", file_size: 9 }),
+      ]),
+    );
+    expect(await getBanner("wlop", "safe")).toMatchObject({
+      url: "https://cdn.donmai.us/720x720/1.webp",
+      originalUrl: null,
+    });
   });
 });
 

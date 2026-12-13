@@ -70,6 +70,10 @@ function PostCardBelowFold(props: ComponentProps<typeof PostCard>) {
   return <PostCard {...props} belowFold />;
 }
 
+function PostCardWithoutArtist(props: ComponentProps<typeof PostCard>) {
+  return <PostCard {...props} hideArtist />;
+}
+
 /**
  * Cards keep the shape of their image. Scrolls with the window, not with a parent element.
  *
@@ -80,12 +84,14 @@ export function PostMasonry({
   loadingMore = false,
   onNearEnd,
   belowFold = false,
+  hideArtist = false,
 }: {
   posts: Post[];
   loadingMore?: boolean;
   onNearEnd?: () => void;
   /** For a short list under content that can change height. */
   belowFold?: boolean;
+  hideArtist?: boolean;
 }) {
   // null on the server: masonic needs the window size, so it only renders after hydration.
   const isPhone = useMediaQuery("(width <= 30rem)");
@@ -109,7 +115,13 @@ export function PostMasonry({
         itemKey={(post) => post.id}
         as={MasonryList}
         // Not an inline function: masonic remounts every card if `render` changes identity.
-        render={belowFold ? PostCardBelowFold : PostCard}
+        render={
+          belowFold
+            ? PostCardBelowFold
+            : hideArtist
+              ? PostCardWithoutArtist
+              : PostCard
+        }
         // masonic only looks up where the list is when the window changes size. If the content above grows,
         // it would remove cards that are in view. So it keeps them all: 1000 windows up and down, not 2.
         overscanBy={belowFold ? 1000 : undefined}

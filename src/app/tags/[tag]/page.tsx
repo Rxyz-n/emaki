@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { Home } from "@/components/icons";
@@ -15,8 +15,10 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FeedSection } from "@/components/widget/feed-section";
+import { PostCount } from "@/components/widget/post-count";
 import { getFilter, getLayout, getPaging } from "@/lib/advanced-config";
-import { decodeTag } from "@/lib/utils";
+import { decodeTag, tagHref } from "@/lib/utils";
+import { getArtist } from "@/services/artists";
 import {
   getFeedPage,
   isTag,
@@ -32,24 +34,21 @@ type Props = PageProps<"/tags/[tag]">;
 async function getTag(params: Props["params"]) {
   const tag = decodeTag((await params).tag);
   if (!isTag(tag)) notFound();
-  // If the count can't be loaded, the tag may still exist. `PostCount` logs the error.
-  const count = await getPostCount(tag).catch(() => undefined);
+  const [count, artist] = await Promise.all([
+    // If the count can't be loaded, the tag may still exist. `PostCount` logs the error.
+    getPostCount(tag).catch(() => undefined),
+    getArtist(tag).catch((error) => {
+      console.error(error);
+      return null;
+    }),
+  ]);
+  if (artist) redirect(tagHref(artist.name, "artist"));
   if (count === null) notFound();
   return tag;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: `#${await getTag(params)} | Emaki` };
-}
-
-/** Counts every rating, so it can be higher than what the feed shows. Empty if it can't be loaded. */
-async function PostCount({ tag }: { tag: string }) {
-  const count = await getPostCount(tag).catch((error) => {
-    console.error(error);
-    return null;
-  });
-  if (count === null) return null;
-  return `${count.toLocaleString("en-US")} ${count === 1 ? "post" : "posts"}`;
 }
 
 /** Hidden if the tag has no description or it can't be loaded. */
