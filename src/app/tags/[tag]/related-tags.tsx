@@ -49,11 +49,12 @@ async function RelatedTagsList({ tag }: { tag: string }) {
       <ShowMore>
         {label}
         {tags.map(({ name, category, postCount }) => (
+          // `relative` keeps the `sr-only` text inside the cut row. Otherwise it makes the page taller.
           <Badge
             key={name}
             asChild
             tone="secondary"
-            className={`h-8 max-w-full gap-1.5 rounded-full px-3 text-sm first-of-type:max-w-[calc(100%-4.5rem)] ${tagColors[category]}`}
+            className={`relative h-8 max-w-full gap-1.5 rounded-full px-3 text-sm first-of-type:max-w-[calc(100%-4.5rem)] ${tagColors[category]}`}
           >
             <Link href={`/tags/${encodeURIComponent(name)}`}>
               {/* Some names are wider than a phone screen. The first one also leaves room for the label. */}

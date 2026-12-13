@@ -52,14 +52,19 @@ async function TrendingTagsList() {
       <div className={rowClass}>
         {tags.map((tag) => (
           // The scroll margin keeps a focused tag clear of the faded edges.
+          // `relative` keeps the `sr-only` text inside the row. Otherwise it makes the page wider.
           <Badge
             key={tag.name}
             asChild
             tone="secondary"
-            className={`h-8 scroll-mx-8 rounded-full px-3 text-sm ${tagColors[tag.category]}`}
+            className={`relative h-8 scroll-mx-8 gap-1.5 rounded-full px-3 text-sm ${tagColors[tag.category]}`}
           >
             <Link href={`/tags/${encodeURIComponent(tag.name)}`}>
               #{tag.name}
+              <span className="text-xs font-normal text-muted-foreground">
+                {tag.postCount.toLocaleString("en-US", { notation: "compact" })}
+                <span className="sr-only"> posts</span>
+              </span>
             </Link>
           </Badge>
         ))}

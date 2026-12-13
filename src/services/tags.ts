@@ -9,6 +9,8 @@ import { api, lastFullDay } from "./api";
 export type Tag = {
   name: string;
   category: "copyright" | "character";
+  /** In every rating. */
+  postCount: number;
 };
 
 // The other categories are left out: the popular general tags are nearly all explicit.
@@ -27,30 +29,29 @@ export async function getTrendingTags(): Promise<Tag[]> {
     new URLSearchParams({ date: lastFullDay() }),
   );
   const names = searches.map(([name]) => name);
-  // The searches come without a category.
-  const tags = await api<{ name: string; category: number }[]>(
+  // The searches come without these.
+  const tags = await api<
+    { name: string; category: number; post_count: number }[]
+  >(
     "/tags.json",
     new URLSearchParams({
       "search[name_comma]": names.join(","),
-      only: "name,category",
+      only: "name,category,post_count",
       limit: `${names.length}`,
     }),
   );
-  const categoryOf = new Map(
-    tags.map((tag) => [tag.name, categories[tag.category]]),
-  );
+  const tagOf = new Map(tags.map((tag) => [tag.name, tag]));
   return names
     .flatMap((name) => {
-      const category = categoryOf.get(name);
-      return category ? [{ name, category }] : [];
+      const tag = tagOf.get(name);
+      const category = tag && categories[tag.category];
+      return category ? [{ name, category, postCount: tag.post_count }] : [];
     })
     .slice(0, 20);
 }
 
 /** Up to 30 series and characters that are often on the same posts as this tag, closest first. */
-export async function getRelatedTags(
-  tag: string,
-): Promise<(Tag & { postCount: number })[]> {
+export async function getRelatedTags(tag: string): Promise<Tag[]> {
   "use cache";
   cacheLife("days");
 

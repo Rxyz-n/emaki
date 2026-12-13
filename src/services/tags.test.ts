@@ -38,17 +38,17 @@ describe("getTrendingTags", () => {
       )
       .mockResolvedValueOnce(
         Response.json([
-          { name: "animated", category: 5 },
-          { name: "sex", category: 0 },
-          { name: "some_artist", category: 1 },
-          { name: "touhou", category: 3 },
-          { name: "hatsune_miku", category: 4 },
+          { name: "animated", category: 5, post_count: 5 },
+          { name: "sex", category: 0, post_count: 4 },
+          { name: "some_artist", category: 1, post_count: 3 },
+          { name: "touhou", category: 3, post_count: 2 },
+          { name: "hatsune_miku", category: 4, post_count: 1 },
         ]),
       );
 
     expect(await getTrendingTags()).toEqual([
-      { name: "hatsune_miku", category: "character" },
-      { name: "touhou", category: "copyright" },
+      { name: "hatsune_miku", category: "character", postCount: 1 },
+      { name: "touhou", category: "copyright", postCount: 2 },
     ]);
     expect(requestedUrl(1).searchParams.get("search[name_comma]")).toBe(
       "hatsune_miku,sex,some_artist,touhou,animated,unknown_tag",
