@@ -125,6 +125,7 @@ describe("getFeedPage", () => {
         isVideo: false,
         duration: null,
         hasRelated: false,
+        isTall: false,
       },
     ]);
   });
@@ -146,6 +147,63 @@ describe("getFeedPage", () => {
       false,
       false,
     ]);
+  });
+
+  describe("with very tall images", () => {
+    const { media_asset } = apiPost(1);
+    const withVariants = (...types: string[]) => ({
+      ...media_asset,
+      variants: [
+        ...media_asset.variants,
+        ...types.map((type) => ({
+          type,
+          url: `https://cdn.donmai.us/${type}`,
+        })),
+      ],
+    });
+    const load = async (fields: object) => {
+      fetchMock.mockResolvedValue(
+        Response.json([apiPost(1, { image_width: 1000, ...fields })]),
+      );
+      return (await getFeedPage("new", null, safe)).posts[0];
+    };
+    const small = "https://cdn.donmai.us/720x720/1.webp";
+
+    it("uses a wider image, because 720x720 limits the height", async () => {
+      const post = await load({
+        image_height: 2501,
+        media_asset: withVariants("sample", "original"),
+      });
+      expect(post.isTall).toBe(true);
+      expect(post.imageUrl).toBe("https://cdn.donmai.us/sample");
+    });
+
+    it("uses the original when it is too small to have a sample", async () => {
+      const post = await load({
+        image_height: 2501,
+        media_asset: withVariants("original"),
+      });
+      expect(post.imageUrl).toBe("https://cdn.donmai.us/original");
+    });
+
+    it("keeps 720x720 up to 2.5 times the width", async () => {
+      const post = await load({
+        image_height: 2500,
+        media_asset: withVariants("sample", "original"),
+      });
+      expect(post.isTall).toBe(false);
+      expect(post.imageUrl).toBe(small);
+    });
+
+    it("keeps 720x720 when the post moves, because the larger files are not images", async () => {
+      const post = await load({
+        image_height: 2501,
+        file_ext: "mp4",
+        media_asset: { ...withVariants("original"), duration: 3 },
+      });
+      expect(post.isTall).toBe(true);
+      expect(post.imageUrl).toBe(small);
+    });
   });
 
   it("tells videos from animated images", async () => {

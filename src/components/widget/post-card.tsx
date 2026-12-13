@@ -17,6 +17,12 @@ export function PostCard({
   index: number;
   square?: boolean;
 }) {
+  // Only the top of the image shows when it is cut.
+  const shape = square
+    ? "aspect-square bg-top object-cover object-top"
+    : post.isTall
+      ? "aspect-[2/5] bg-top object-cover object-top"
+      : "";
   const title = `${post.copyright} artwork by ${post.artist}`.trim();
   return (
     <article>
@@ -35,7 +41,7 @@ export function PostCard({
           loading={index < 15 ? "eager" : "lazy"}
           // The small preview shows until the full image covers it.
           style={{ backgroundImage: `url("${post.previewUrl}")` }}
-          className={`h-auto w-full bg-card bg-cover transition-[scale] duration-250 ease-[cubic-bezier(0.23,1,0.32,1)] motion-safe:group-hover:scale-105 ${square ? "aspect-square bg-top object-cover object-top" : ""}`}
+          className={`h-auto w-full bg-card bg-cover transition-[scale] duration-250 ease-[cubic-bezier(0.23,1,0.32,1)] motion-safe:group-hover:scale-105 ${shape}`}
         />
         {post.hasRelated && (
           <Badge

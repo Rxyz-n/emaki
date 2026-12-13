@@ -32,6 +32,8 @@ export type Post = {
   duration: number | null;
   /** Has a parent or child post, such as another page or version of the same work. */
   hasRelated: boolean;
+  /** Over 2.5 times as tall as wide, such as a webtoon. Cards show only the top. */
+  isTall: boolean;
 };
 
 export type FeedPage = { posts: Post[]; nextPage: string | null };
@@ -115,10 +117,18 @@ function toPost(post: ApiPost): Post[] {
   const preview = variants?.find((variant) => variant.type === "180x180");
   // Hidden posts have no file_url.
   if (!post.file_url || !image || !preview) return [];
+  const isTall = post.image_height > post.image_width * 2.5;
+  // 720x720 limits the height, so a very tall image is too narrow there and looks blurry.
+  // Posts that move keep it: their larger files are not images.
+  const wideImage =
+    isTall && post.media_asset.duration === null
+      ? (variants?.find((variant) => variant.type === "sample") ??
+        variants?.find((variant) => variant.type === "original"))
+      : undefined;
   return [
     {
       id: post.id,
-      imageUrl: image.url,
+      imageUrl: (wideImage ?? image).url,
       previewUrl: preview.url,
       width: post.image_width,
       height: post.image_height,
@@ -128,6 +138,7 @@ function toPost(post: ApiPost): Post[] {
       duration: post.media_asset.duration,
       // Not has_children: it stays true when every child is deleted.
       hasRelated: post.parent_id !== null || post.has_visible_children,
+      isTall,
     },
   ];
 }
