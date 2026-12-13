@@ -24,6 +24,9 @@ import { RelatedTags } from "./related-tags";
 
 type Props = PageProps<"/tags/[tag]">;
 
+// Danbooru times out sorting all posts of a bigger tag by score, such as `white_background`.
+const maxSortedPosts = 1_000_000;
+
 async function getTag(params: Props["params"]) {
   const tag = decodeTag((await params).tag);
   if (!isTag(tag)) notFound();
@@ -67,7 +70,9 @@ async function TagContent({ params, searchParams }: Props) {
     ]);
   const isNew = tab === "new";
   const page = parsePage(paging, pageParam);
-  const feedTab = isNew ? "new" : "top-all";
+  // If the count can't be loaded, `PostCount` logs it.
+  const isHuge = (await getPostCount(tag).catch(() => 0)) > maxSortedPosts;
+  const feedTab = isNew ? "new" : isHuge ? "top-month" : "top-all";
   const query = { ...filter, tag };
   const href = `/tags/${encodeURIComponent(tag)}`;
 
