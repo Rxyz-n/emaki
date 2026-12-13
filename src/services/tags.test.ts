@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   getPostCount,
+  getPostCounts,
   getRelatedTags,
   getTagDescription,
   getTagSuggestions,
@@ -88,6 +89,21 @@ describe("getPostCount", () => {
   it("is 0 for a tag that does not exist", async () => {
     fetchMock.mockResolvedValue(Response.json([]));
     expect(await getPostCount("no_such_tag")).toBe(0);
+  });
+});
+
+describe("getPostCounts", () => {
+  it("asks for all tags at once", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json([{ name: "torii", post_count: 17271 }]),
+    );
+    expect(await getPostCounts(["torii", "no_such_tag"])).toEqual([
+      { name: "torii", postCount: 17271 },
+    ]);
+    const { searchParams } = requestedUrl(0);
+    expect(searchParams.get("search[name_comma]")).toBe("torii,no_such_tag");
+    // Danbooru returns only 20 tags otherwise.
+    expect(searchParams.get("limit")).toBe("2");
   });
 });
 

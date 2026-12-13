@@ -95,6 +95,24 @@ export async function getPostCount(tag: string): Promise<number> {
   return tags[0]?.post_count ?? 0;
 }
 
+/** Like `getPostCount`, for many tags at once. Tags that do not exist are left out. */
+export async function getPostCounts(
+  names: string[],
+): Promise<{ name: string; postCount: number }[]> {
+  "use cache";
+  cacheLife("days");
+
+  const tags = await api<{ name: string; post_count: number }[]>(
+    "/tags.json",
+    new URLSearchParams({
+      "search[name_comma]": names.join(","),
+      only: "name,post_count",
+      limit: `${names.length}`,
+    }),
+  );
+  return tags.map(({ name, post_count }) => ({ name, postCount: post_count }));
+}
+
 /** The start of the tag's wiki page on Danbooru, in English. Empty if there is none. */
 export async function getTagDescription(tag: string): Promise<string> {
   "use cache";

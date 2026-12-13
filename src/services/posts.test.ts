@@ -6,6 +6,7 @@ import {
   getLastPage,
   getPost,
   getRelatedPosts,
+  getSimilarPosts,
   isFeedPageParam,
   isPostId,
   isTag,
@@ -654,5 +655,155 @@ describe("getRelatedPosts", () => {
     );
     expect(await relatedIds(chain)).toHaveLength(11);
     expect(fetchMock).toHaveBeenCalledTimes(10);
+  });
+});
+
+describe("getSimilarPosts", () => {
+  type Fields = { general?: string; artist?: string; parent_id?: number };
+
+  /** Danbooru with these tags, and these posts for each tag. Gives the ids that post 1 shows. */
+  async function similarIds(
+    own: object,
+    posts: Record<string, Record<number, Fields>>,
+    counts: Record<string, number> = {},
+    rating: "all" | "safe" | "nsfw" = "safe",
+  ) {
+    const post = await postFrom(own);
+    fetchMock.mockReset();
+    fetchMock.mockImplementation(async (input) => {
+      const url = new URL(String(input));
+      if (url.pathname === "/tags.json")
+        return Response.json(
+          Object.entries(counts).map(([name, post_count]) => ({
+            name,
+            post_count,
+          })),
+        );
+      const tags = url.searchParams.get("tags")!;
+      const parentId = Number(tags.match(/^parent:(\d+)$/)?.[1]);
+      const found = parentId
+        ? Object.assign({}, ...Object.values(posts))
+        : posts[tags.split(" ")[0]];
+      return Response.json(
+        Object.entries<Fields>(found ?? {})
+          .map(([id, { general = "", artist = "", ...fields }]) =>
+            apiPost(Number(id), {
+              tag_string_general: general,
+              tag_string_artist: artist,
+              tag_string_character: "",
+              ...fields,
+            }),
+          )
+          .filter(
+            ({ id, parent_id }) =>
+              !parentId || id === parentId || Number(parent_id) === parentId,
+          ),
+      );
+    });
+    return (await getSimilarPosts(post, rating)).map(({ id }) => id);
+  }
+
+  /** The searches for posts, without those for related posts. */
+  const searches = () =>
+    fetchMock.mock.calls
+      .map(([url]) => new URL(String(url)))
+      .filter(({ pathname }) => pathname === "/posts.json")
+      .map(({ searchParams }) => [
+        searchParams.get("tags"),
+        searchParams.get("limit"),
+      ])
+      .filter(([tags]) => !tags?.startsWith("parent:"));
+
+  const miku = { tag_string_character: "miku" };
+
+  it("asks once, for the best posts of the character", async () => {
+    expect(await similarIds(miku, { miku: { 2: {}, 3: {} } })).toEqual([2, 3]);
+    expect(searches()).toEqual([["miku order:score rating:g", "200"]]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("filters by rating", async () => {
+    await similarIds(miku, {}, {}, "nsfw");
+    await similarIds(miku, {}, {}, "all");
+    expect(searches()).toEqual([["miku order:score", "200"]]);
+  });
+
+  it("puts the posts with the most and rarest tags in common first", async () => {
+    const posts = {
+      2: { general: "1girl hat" },
+      3: { general: "1girl solo" },
+      4: { general: "1girl solo umbrella" },
+      5: { general: "1girl solo" },
+      6: { general: "1girl umbrella rain" },
+    };
+    const own = { ...miku, tag_string_general: "1girl solo umbrella rain" };
+    expect(await similarIds(own, { miku: posts })).toEqual([6, 4, 3, 5, 2]);
+  });
+
+  it.each([
+    [
+      "the rarest with enough posts",
+      { base: 9000, outfit: 40, crowd: 50_000 },
+      "base",
+    ],
+    ["the most common when all are rare", { base: 300, outfit: 40 }, "base"],
+  ])("of several characters, uses %s", async (_, counts, name) => {
+    await similarIds({ tag_string_character: "base crowd outfit" }, {}, counts);
+    expect(searches()).toEqual([[`${name} order:score rating:g`, "200"]]);
+  });
+
+  const noCharacter = { tag_string_general: "a b c d e f" };
+
+  it("uses 3 rare tags without a character, but not the rarest or the huge ones", async () => {
+    const ids = await similarIds(
+      noCharacter,
+      { b: { 2: {}, 3: {} }, c: { 3: {} }, d: { 4: {} } },
+      { a: 9999, f: 1_000_001, e: 90_000, d: 30_000, b: 10_000, c: 20_000 },
+    );
+    expect(ids).toEqual([2, 3, 4]);
+    expect(searches()).toEqual([
+      ["b order:score rating:g", "100"],
+      ["c order:score rating:g", "100"],
+      ["d order:score rating:g", "100"],
+    ]);
+  });
+
+  it("without a character, trusts tags that are rare on Danbooru", async () => {
+    const posts = {
+      2: { general: "torii 1girl" },
+      3: { general: "torii 1girl" },
+      4: { general: "1girl" },
+      5: { general: "torii" },
+    };
+    const own = { tag_string_general: "torii 1girl" };
+    const counts = { torii: 17_000, "1girl": 7_000_000 };
+    expect(await similarIds(own, { torii: posts }, counts)).toEqual([
+      5, 2, 3, 4,
+    ]);
+  });
+
+  it("is empty when no tag is common enough", async () => {
+    expect(await similarIds(noCharacter, {}, { a: 9999 })).toEqual([]);
+    expect(searches()).toEqual([]);
+  });
+
+  it("leaves out the post itself and its related posts", async () => {
+    const posts = { 1: { parent_id: 2 }, 2: {}, 3: { parent_id: 2 }, 4: {} };
+    expect(
+      await similarIds({ ...miku, parent_id: 2 }, { miku: posts }),
+    ).toEqual([4]);
+  });
+
+  it("keeps the best post of each family", async () => {
+    const posts = {
+      // 12 is a child of 11, which is a child of 10.
+      12: { parent_id: 11 },
+      11: { parent_id: 10 },
+      10: {},
+      // Their parent is not among the posts.
+      21: { parent_id: 20 },
+      22: { parent_id: 20 },
+    };
+    expect(await similarIds(miku, { miku: posts })).toEqual([10, 21]);
   });
 });

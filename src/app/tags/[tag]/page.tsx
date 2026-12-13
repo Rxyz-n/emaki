@@ -17,15 +17,17 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { FeedSection } from "@/components/widget/feed-section";
 import { getFilter, getLayout, getPaging } from "@/lib/advanced-config";
 import { decodeTag } from "@/lib/utils";
-import { getFeedPage, isTag, parsePage } from "@/services/posts";
+import {
+  getFeedPage,
+  isTag,
+  maxSortedPosts,
+  parsePage,
+} from "@/services/posts";
 import { getPostCount, getTagDescription } from "@/services/tags";
 
 import { RelatedTags } from "./related-tags";
 
 type Props = PageProps<"/tags/[tag]">;
-
-// Danbooru times out sorting all posts of a bigger tag by score, such as `white_background`.
-const maxSortedPosts = 1_000_000;
 
 async function getTag(params: Props["params"]) {
   const tag = decodeTag((await params).tag);

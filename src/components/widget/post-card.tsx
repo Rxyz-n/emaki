@@ -13,10 +13,13 @@ export function PostCard({
   data: post,
   index,
   square = false,
+  belowFold = false,
 }: {
   data: Post;
   index: number;
   square?: boolean;
+  /** For lists that are never in the first view. */
+  belowFold?: boolean;
 }) {
   // Only the top of the image shows when it is cut.
   const shape = square
@@ -38,7 +41,7 @@ export function PostCard({
           height={post.height}
           unoptimized
           // The first 3 desktop rows can be above the fold.
-          loading={index < 15 ? "eager" : "lazy"}
+          loading={index < 15 && !belowFold ? "eager" : "lazy"}
           // The small preview shows until the full image covers it.
           style={{ backgroundImage: `url("${post.previewUrl}")` }}
           className={`h-auto w-full bg-card bg-cover transition-[scale] duration-250 ease-[cubic-bezier(0.23,1,0.32,1)] motion-safe:group-hover:scale-105 ${shape}`}

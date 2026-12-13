@@ -5,6 +5,7 @@ import { cacheLife } from "next/cache";
 import type { FeedPaging, PostFilter, Rating } from "@/lib/advanced-config";
 
 import { api, ApiError, lastFullDay } from "./api";
+import { getPostCounts } from "./tags";
 
 export const feedTabs = [
   "hot",
@@ -160,6 +161,9 @@ const typeTags = {
 const pageSize = 40;
 // Danbooru answers with an error after this page.
 const maxPage = 1000;
+
+/** Danbooru times out sorting all posts of a bigger tag by score, such as `white_background`. */
+export const maxSortedPosts = 1_000_000;
 
 // Danbooru drops `order:` when given a `b<id>` cursor, so only New can use one.
 // Infinite scroll needs it there: new posts would shift numbered pages.
@@ -469,4 +473,168 @@ export async function getRelatedPosts(
       artist,
       thumbnailUrl,
     }));
+}
+
+/** A post that "More like this" can show. */
+type Candidate = {
+  post: Post;
+  tags: string[];
+  parentId: number | null;
+};
+
+/** The best posts with this tag. */
+async function getCandidates(
+  tag: string,
+  rating: Rating,
+  limit: number,
+): Promise<Candidate[]> {
+  "use cache";
+  cacheLife("hours");
+
+  const posts = await api<
+    (ApiPost &
+      Pick<ApiPostDetails, "tag_string_character" | "tag_string_general">)[]
+  >(
+    "/posts.json",
+    new URLSearchParams({
+      tags: searchTags("top-all", { rating, type: "all", tag }),
+      limit: `${limit}`,
+      only: [
+        "id,image_width,image_height,file_ext,file_url,media_asset",
+        "parent_id,has_visible_children,tag_string_copyright",
+        "tag_string_artist,tag_string_character,tag_string_general",
+      ].join(","),
+    }),
+  );
+  return posts.flatMap((post) =>
+    toPost(post).map((card) => ({
+      post: card,
+      tags: [
+        post.tag_string_artist,
+        post.tag_string_character,
+        post.tag_string_general,
+      ].flatMap((names) => names.split(" ").filter(Boolean)),
+      parentId: post.parent_id,
+    })),
+  );
+}
+
+/** The one to search for, when a post has several characters. */
+async function mainCharacter(names: string[]) {
+  if (names.length === 1) return names[0];
+  const rarestFirst = (await getPostCounts(names)).toSorted(
+    (a, b) => a.postCount - b.postCount,
+  );
+  // Rarer ones are mostly outfits, and common ones can be anyone, such as `trainer_(umamusume)`.
+  const main =
+    rarestFirst.find(({ postCount }) => postCount >= 1000) ??
+    rarestFirst.at(-1);
+  return main?.name ?? names[0];
+}
+
+const sum = (numbers: number[]) =>
+  numbers.reduce((total, number) => total + number, 0);
+
+/** The best posts of the character. Tags are rare if few of these posts have them. */
+async function findByCharacter(names: string[], rating: Rating) {
+  const candidates = await getCandidates(
+    await mainCharacter(names),
+    rating,
+    200,
+  );
+  const uses = new Map<string, number>();
+  for (const { tags } of candidates)
+    for (const tag of tags) uses.set(tag, (uses.get(tag) ?? 0) + 1);
+  const weight = (tag: string) =>
+    Math.log(candidates.length / uses.get(tag)!) ** 2;
+
+  const similarity = (shared: string[], tags: string[]) =>
+    sum(shared.map(weight)) /
+    // Otherwise posts with very many tags would always win.
+    Math.sqrt(sum(tags.map(weight)) || 1);
+  return { candidates, similarity };
+}
+
+// About as many as Danbooru has.
+const allPosts = 12_000_000;
+
+/** The best posts of 3 rare tags. Tags are rare if few posts on Danbooru have them: each of the 3 is common among these posts, but says the most. */
+async function findByTags(names: string[], rating: Rating) {
+  const counts = names.length ? await getPostCounts(names) : [];
+  const rareTags = counts
+    .filter(
+      // Rarer ones are mostly a small thing in the image.
+      ({ postCount }) => postCount >= 10_000 && postCount <= maxSortedPosts,
+    )
+    .toSorted((a, b) => a.postCount - b.postCount)
+    .slice(0, 3);
+  const found = await Promise.all(
+    rareTags.map(({ name }) => getCandidates(name, rating, 100)),
+  );
+  // A post can have more than one of the tags.
+  const byId = new Map(
+    found.flat().map((candidate) => [candidate.post.id, candidate]),
+  );
+
+  const weights = new Map(
+    counts.map(({ name, postCount }) => [
+      name,
+      Math.log(allPosts / Math.max(postCount, 1)) ** 2,
+    ]),
+  );
+  const similarity = (shared: string[], tags: string[]) =>
+    sum(shared.map((tag) => weights.get(tag) ?? 0)) /
+    Math.sqrt(tags.length || 1);
+  return { candidates: [...byId.values()], similarity };
+}
+
+/** Keeps the first post of each family. */
+function onePerFamily(candidates: Candidate[]) {
+  const parentOf = new Map(
+    candidates.map(({ post, parentId }) => [post.id, parentId]),
+  );
+  const topOf = (id: number) => {
+    // The limit is for families that go around in a circle.
+    for (let level = 0; level < maxFamilyRequests; level++) {
+      const parentId = parentOf.get(id);
+      if (!parentId) break;
+      id = parentId;
+    }
+    return id;
+  };
+  const families = new Set<number>();
+  return candidates.filter(({ post }) => {
+    const top = topOf(post.id);
+    if (families.has(top)) return false;
+    families.add(top);
+    return true;
+  });
+}
+
+/** Posts with the same character or, without one, with the same rare tags. The most similar come first. */
+export async function getSimilarPosts(
+  post: PostDetails,
+  rating: Rating,
+): Promise<Post[]> {
+  const { artist, character, general } = post.tags;
+  const [{ candidates, similarity }, related] = await Promise.all([
+    character.length
+      ? findByCharacter(character, rating)
+      : findByTags(general, rating),
+    getRelatedPosts(post, rating),
+  ]);
+
+  const ownTags = new Set([...artist, ...character, ...general]);
+  const shownAbove = new Set([post.id, ...related.map(({ id }) => id)]);
+  return onePerFamily(candidates)
+    .filter((candidate) => !shownAbove.has(candidate.post.id))
+    .map(({ post, tags }) => ({
+      post,
+      score: similarity(
+        tags.filter((tag) => ownTags.has(tag)),
+        tags,
+      ),
+    }))
+    .toSorted((a, b) => b.score - a.score)
+    .map(({ post }) => post);
 }

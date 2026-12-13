@@ -78,6 +78,18 @@ export function formatBytes(bytes: number) {
   return `${megabytes} MB`;
 }
 
+/** The first posts that were not seen yet. When too few are left, those seen longest ago come back. `seen`: ids from old to new. */
+export function pickUnseen<T extends { id: number }>(
+  posts: T[],
+  seen: number[],
+  count: number,
+): T[] {
+  const lastSeen = new Map(seen.map((id, index) => [id, index]));
+  const order = ({ id }: T) => lastSeen.get(id) ?? -1;
+  // Sorting keeps posts with the same order in place.
+  return posts.toSorted((a, b) => order(a) - order(b)).slice(0, count);
+}
+
 /** Danbooru posts have no title of their own. */
 export function postTitle(post: { copyright: string; artist: string }) {
   return `${post.copyright} artwork by ${post.artist}`.trim();

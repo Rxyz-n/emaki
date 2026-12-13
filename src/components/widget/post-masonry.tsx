@@ -66,6 +66,10 @@ function MasonryList({
   );
 }
 
+function PostCardBelowFold(props: ComponentProps<typeof PostCard>) {
+  return <PostCard {...props} belowFold />;
+}
+
 /**
  * Cards keep the shape of their image. Scrolls with the window, not with a parent element.
  *
@@ -73,12 +77,15 @@ function MasonryList({
  */
 export function PostMasonry({
   posts,
-  loadingMore,
+  loadingMore = false,
   onNearEnd,
+  belowFold = false,
 }: {
   posts: Post[];
-  loadingMore: boolean;
-  onNearEnd: () => void;
+  loadingMore?: boolean;
+  onNearEnd?: () => void;
+  /** For a short list under content that can change height. */
+  belowFold?: boolean;
 }) {
   // null on the server: masonic needs the window size, so it only renders after hydration.
   const isPhone = useMediaQuery("(width <= 30rem)");
@@ -102,7 +109,10 @@ export function PostMasonry({
         itemKey={(post) => post.id}
         as={MasonryList}
         // Not an inline function: masonic remounts every card if `render` changes identity.
-        render={PostCard}
+        render={belowFold ? PostCardBelowFold : PostCard}
+        // masonic only looks up where the list is when the window changes size. If the content above grows,
+        // it would remove cards that are in view. So it keeps them all: 1000 windows up and down, not 2.
+        overscanBy={belowFold ? 1000 : undefined}
         columnWidth={200}
         maxColumnCount={5}
         columnCount={isPhone ? 2 : undefined}
@@ -110,7 +120,7 @@ export function PostMasonry({
         role="list"
         tabIndex={-1}
         onRender={(_, lastIndex) => {
-          if (lastIndex >= posts.length - 10) onNearEnd();
+          if (lastIndex >= posts.length - 10) onNearEnd?.();
         }}
       />
     </LoadingMore>

@@ -15,7 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getFilter } from "@/lib/advanced-config";
+import { getFilter, getLayout } from "@/lib/advanced-config";
 import {
   cn,
   formatBytes,
@@ -32,6 +32,7 @@ import {
 
 import { ClampedText } from "./clamped-text";
 import { MediaColumn } from "./media-column";
+import { MoreLikeThis } from "./more-like-this";
 import { StickyDetails } from "./sticky-details";
 import { TagGroup } from "./tag-group";
 
@@ -212,7 +213,11 @@ function Details({ post }: { post: PostDetails }) {
 }
 
 async function PostContent({ params }: Pick<Props, "params">) {
-  const [post, { rating }] = await Promise.all([findPost(params), getFilter()]);
+  const [post, { rating }, layout] = await Promise.all([
+    findPost(params),
+    getFilter(),
+    getLayout(),
+  ]);
   if (!post) notFound();
   const related = await getRelatedPosts(post, rating).catch((error) => {
     console.error(error);
@@ -240,18 +245,21 @@ async function PostContent({ params }: Pick<Props, "params">) {
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
-      <main className={columnsClass}>
-        <MediaColumn
-          id={post.id}
-          title={postTitle(post)}
-          media={post.media}
-          width={post.width}
-          height={post.height}
-          fileSize={post.fileSize}
-          warnRating={rating === "safe" && isNsfw ? post.rating : null}
-          related={related}
-        />
-        <Details post={post} />
+      <main>
+        <div className={columnsClass}>
+          <MediaColumn
+            id={post.id}
+            title={postTitle(post)}
+            media={post.media}
+            width={post.width}
+            height={post.height}
+            fileSize={post.fileSize}
+            warnRating={rating === "safe" && isNsfw ? post.rating : null}
+            related={related}
+          />
+          <Details post={post} />
+        </div>
+        <MoreLikeThis id={post.id} rating={rating} layout={layout} />
       </main>
     </>
   );

@@ -8,6 +8,7 @@ import {
   pageHref,
   pageItems,
   parseDtext,
+  pickUnseen,
   postTitle,
   sourceLink,
 } from "./utils";
@@ -210,5 +211,21 @@ describe("parseDtext", () => {
 
   it("is empty without text", () => {
     expect(parseDtext(" \r\n ")).toEqual([]);
+  });
+});
+
+describe("pickUnseen", () => {
+  const posts = [1, 2, 3, 4, 5].map((id) => ({ id }));
+  const pick = (seen: number[], count: number) =>
+    pickUnseen(posts, seen, count).map(({ id }) => id);
+
+  it("skips seen posts and keeps the order", () => {
+    expect(pick([], 2)).toEqual([1, 2]);
+    expect(pick([9, 1, 3], 3)).toEqual([2, 4, 5]);
+  });
+
+  it("brings back the posts seen longest ago when too few are left", () => {
+    expect(pick([4, 2, 1, 3], 3)).toEqual([5, 4, 2]);
+    expect(pick([], 9)).toEqual([1, 2, 3, 4, 5]);
   });
 });
