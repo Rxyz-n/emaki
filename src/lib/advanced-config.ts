@@ -1,3 +1,5 @@
+import { cookies } from "next/headers";
+
 // The choices in the Advanced popover. Each one is saved in its own cookie.
 
 export const ratings = ["all", "safe", "nsfw"] as const;
@@ -22,4 +24,16 @@ export function parsePostType(value: unknown): PostType {
 /** Unknown or missing values fall back to Masonry. */
 export function parseFeedLayout(value: unknown): FeedLayout {
   return feedLayouts.find((layout) => layout === value) ?? "masonry";
+}
+
+export async function getFilter(): Promise<PostFilter> {
+  const cookieStore = await cookies();
+  return {
+    rating: parseRating(cookieStore.get("rating")?.value),
+    type: parsePostType(cookieStore.get("type")?.value),
+  };
+}
+
+export async function getLayout(): Promise<FeedLayout> {
+  return parseFeedLayout((await cookies()).get("layout")?.value);
 }

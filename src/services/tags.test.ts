@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getTrendingTags } from "./tags";
+import { getPostCount, getTagDescription, getTrendingTags } from "./tags";
 
 // cacheLife only works inside the Next.js runtime.
 vi.mock("next/cache", () => ({ cacheLife: vi.fn() }));
@@ -67,5 +67,45 @@ describe("getTrendingTags", () => {
     fetchMock.mockImplementation(async () => Response.json([]));
     await getTrendingTags();
     expect(requestedUrl(0).searchParams.get("date")).toBe("2026-12-10");
+  });
+});
+
+describe("getPostCount", () => {
+  it("returns how many posts have the tag", async () => {
+    fetchMock.mockResolvedValue(Response.json([{ post_count: 151125 }]));
+    expect(await getPostCount("fate/grand_order")).toBe(151125);
+    expect(requestedUrl(0).searchParams.get("search[name]")).toBe(
+      "fate/grand_order",
+    );
+  });
+
+  it("is 0 for a tag that does not exist", async () => {
+    fetchMock.mockResolvedValue(Response.json([]));
+    expect(await getPostCount("no_such_tag")).toBe(0);
+  });
+});
+
+describe("getTagDescription", () => {
+  it("returns the start of the tag's wiki page as plain text", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json([
+        { body: "A game by [[Type-Moon]].\r\n\r\nMore.", is_deleted: false },
+      ]),
+    );
+    expect(await getTagDescription("fate/grand_order")).toBe(
+      "A game by Type-Moon.",
+    );
+    expect(requestedUrl(0).searchParams.get("search[title]")).toBe(
+      "fate/grand_order",
+    );
+  });
+
+  it("is empty without a wiki page, or with a deleted one", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json([]));
+    expect(await getTagDescription("weizhi")).toBe("");
+    fetchMock.mockResolvedValueOnce(
+      Response.json([{ body: "Artist.", is_deleted: true }]),
+    );
+    expect(await getTagDescription("ojipon")).toBe("");
   });
 });

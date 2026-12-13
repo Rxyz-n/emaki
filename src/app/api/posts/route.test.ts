@@ -49,6 +49,16 @@ describe("GET /api/posts", () => {
     }
   });
 
+  it("passes the tag on", async () => {
+    vi.mocked(getFeedPage).mockResolvedValue({ posts: [], nextPage: null });
+    await get("?tab=top-all&tag=fate%2Fgrand_order");
+    expect(getFeedPage).toHaveBeenCalledWith("top-all", null, {
+      rating: "safe",
+      type: "all",
+      tag: "fate/grand_order",
+    });
+  });
+
   it("stays on safe posts when the rating is unknown", async () => {
     vi.mocked(getFeedPage).mockResolvedValue({ posts: [], nextPage: null });
     await get("?tab=new&rating=x&type=x");
@@ -59,7 +69,13 @@ describe("GET /api/posts", () => {
   });
 
   it("rejects bad input without calling Danbooru", async () => {
-    for (const query of ["", "?tab=top", "?tab=hot&page=b1", "?tab=new&page=x"])
+    for (const query of [
+      "",
+      "?tab=top",
+      "?tab=hot&page=b1",
+      "?tab=new&page=x",
+      "?tab=new&tag=rating:e%20or",
+    ])
       expect((await get(query)).status).toBe(400);
     expect(getFeedPage).not.toHaveBeenCalled();
   });

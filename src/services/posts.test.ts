@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getDailyRanking, getFeedPage, isFeedPageParam } from "./posts";
+import { getDailyRanking, getFeedPage, isFeedPageParam, isTag } from "./posts";
 
 // cacheLife only works inside the Next.js runtime.
 vi.mock("next/cache", () => ({ cacheLife: vi.fn() }));
@@ -84,6 +84,15 @@ describe("getFeedPage", () => {
       expect(requestedParams().get("tags")).toBe(tags);
     },
   );
+
+  it.each([
+    ["top-all", "fate/grand_order order:score rating:g"],
+    ["new", "fate/grand_order rating:g"],
+  ] as const)("keeps only posts with the tag on %s", async (tab, tags) => {
+    fetchMock.mockResolvedValue(Response.json([]));
+    await getFeedPage(tab, null, { ...safe, tag: "fate/grand_order" });
+    expect(requestedParams().get("tags")).toBe(tags);
+  });
 
   it("sends a User-Agent, without which Cloudflare answers 403", async () => {
     fetchMock.mockResolvedValue(Response.json([]));
@@ -207,6 +216,7 @@ describe("isFeedPageParam", () => {
   it("accepts each tab's own format only", () => {
     expect(isFeedPageParam("hot", "2")).toBe(true);
     expect(isFeedPageParam("top-week", "2")).toBe(true);
+    expect(isFeedPageParam("top-all", "2")).toBe(true);
     expect(isFeedPageParam("new", "b123")).toBe(true);
     expect(isFeedPageParam("hot", "b123")).toBe(false);
     expect(isFeedPageParam("new", "2")).toBe(false);
@@ -214,5 +224,17 @@ describe("isFeedPageParam", () => {
       expect(isFeedPageParam("hot", page)).toBe(false);
       expect(isFeedPageParam("new", page)).toBe(false);
     }
+  });
+});
+
+describe("isTag", () => {
+  it("accepts real tags with punctuation", () => {
+    for (const tag of ["re:zero", "fate/grand_order", "saber_(fate)", ":d"])
+      expect(isTag(tag)).toBe(true);
+  });
+
+  it("rejects more than one search term, which could undo the rating", () => {
+    for (const tag of ["", " ", "rating:e or", "a b", "a\tb", "a\nb"])
+      expect(isTag(tag)).toBe(false);
   });
 });

@@ -1,12 +1,9 @@
-import { Suspense, use } from "react";
+import { use } from "react";
 
-import { AdvancedOptions } from "@/components/widget/advanced-options";
-import { FeedPlaceholder } from "@/components/widget/feed-placeholder";
-import { SegmentedLinks } from "@/components/widget/segmented-control";
+import { FeedSection } from "@/components/widget/feed-section";
 import type { FeedLayout, PostFilter } from "@/lib/advanced-config";
 import type { FeedPage } from "@/services/posts";
 
-import { Feed } from "./feed";
 import { Ranking } from "./ranking";
 import { TrendingTags } from "./trending-tags";
 import { feedTab, homeHref, parseHomeView, tabs } from "./view";
@@ -37,38 +34,19 @@ export function HomeContent({
         <Ranking rating={filter.rating} />
       )}
 
-      {view && filter && layout && (
-        <main className="pb-14">
-          <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 bg-background/95 py-3 backdrop-blur-sm">
-            <SegmentedLinks
-              label="Feed"
-              links={tabs.map((tab) => ({
-                label: tabLabels[tab],
-                href: homeHref({ ...view, tab }),
-                active: tab === view.tab,
-              }))}
-            />
-            <div className="ml-auto">
-              <AdvancedOptions {...filter} layout={layout} view={view} />
-            </div>
-          </div>
-          <div className="pt-2">
-            {firstPage && (
-              // key: masonic caches positions by index, so each list of posts needs its own grid.
-              <Suspense
-                key={`${feedTab(view)} ${filter.rating} ${filter.type}`}
-                fallback={<FeedPlaceholder layout={layout} />}
-              >
-                <Feed
-                  tab={feedTab(view)}
-                  {...filter}
-                  layout={layout}
-                  firstPage={firstPage}
-                />
-              </Suspense>
-            )}
-          </div>
-        </main>
+      {view && filter && layout && firstPage && (
+        <FeedSection
+          links={tabs.map((tab) => ({
+            label: tabLabels[tab],
+            href: homeHref({ ...view, tab }),
+            active: tab === view.tab,
+          }))}
+          tab={feedTab(view)}
+          query={filter}
+          layout={layout}
+          view={view}
+          firstPage={firstPage}
+        />
       )}
     </>
   );

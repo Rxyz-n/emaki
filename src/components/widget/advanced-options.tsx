@@ -128,29 +128,35 @@ function OptionsForm({
   );
 }
 
-/** What the feed contains (period, rating, type), then how it is shown (layout, paging). */
+/**
+ * What the feed contains (period, rating, type), then how it is shown (layout, paging).
+ * `view`: only on the home page, for the period of the Top tab.
+ */
 export function AdvancedOptions({
   rating,
   type,
   layout,
   view,
-}: PostFilter & { layout: FeedLayout; view: HomeView }) {
+}: PostFilter & { layout: FeedLayout; view?: HomeView }) {
   const [open, setOpen] = useState(false);
-  const saved = { period: view.period, rating, type, layout };
-  const isTop = view.tab === "top";
+  const period = view?.period ?? defaults.period;
+  const saved = { period, rating, type, layout };
+  const isTop = view?.tab === "top";
   const filtered =
     rating !== defaults.rating ||
     type !== defaults.type ||
-    (isTop && view.period !== defaults.period);
+    (isTop && period !== defaults.period);
 
   const save = (options: Options) => {
     setOpen(false);
     if (isSame(options, saved)) return;
-    const { period, ...rest } = options;
+    const { period: newPeriod, ...rest } = options;
     startTransition(() =>
       saveOptions(
         rest,
-        period === view.period ? undefined : { ...view, period },
+        view && newPeriod !== period
+          ? { ...view, period: newPeriod }
+          : undefined,
       ),
     );
   };

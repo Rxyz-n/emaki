@@ -1,32 +1,13 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
 import { Suspense } from "react";
 
-import {
-  parseFeedLayout,
-  parsePostType,
-  parseRating,
-  type FeedLayout,
-  type PostFilter,
-} from "@/lib/advanced-config";
+import { getFilter, getLayout, type PostFilter } from "@/lib/advanced-config";
 import { getFeedPage } from "@/services/posts";
 
 import { HomeContent } from "./home-content";
 import { feedTab, parseHomeView } from "./view";
 
 export const metadata: Metadata = { title: "Emaki" };
-
-async function getFilter(): Promise<PostFilter> {
-  const cookieStore = await cookies();
-  return {
-    rating: parseRating(cookieStore.get("rating")?.value),
-    type: parsePostType(cookieStore.get("type")?.value),
-  };
-}
-
-async function getLayout(): Promise<FeedLayout> {
-  return parseFeedLayout((await cookies()).get("layout")?.value);
-}
 
 async function getFirstPage(
   searchParams: PageProps<"/">["searchParams"],

@@ -3,22 +3,22 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { use, useTransition } from "react";
 
+import { resetFilters } from "@/app/(home)/actions";
 import { Button } from "@/components/ui/button";
 import { FeedPlaceholder } from "@/components/widget/feed-placeholder";
 import { LoadError } from "@/components/widget/load-error";
 import { PostGrid } from "@/components/widget/post-grid";
 import { PostMasonry } from "@/components/widget/post-masonry";
 import type { FeedLayout, PostFilter } from "@/lib/advanced-config";
-import type { FeedPage, FeedTab, Post } from "@/services/posts";
-
-import { resetFilters } from "./actions";
+import type { FeedPage, FeedTab, Post, PostQuery } from "@/services/posts";
 
 async function fetchFeedPage(
   tab: FeedTab,
   page: string | null,
-  filter: PostFilter,
+  { tag, ...filter }: PostQuery,
 ): Promise<FeedPage> {
   const params = new URLSearchParams({ tab, ...filter });
+  if (tag) params.set("tag", tag);
   if (page) params.set("page", page);
   const response = await fetch(`/api/posts?${params}`);
   if (!response.ok) throw new Error(`Feed request failed: ${response.status}`);
@@ -62,9 +62,10 @@ export function Feed({
   tab,
   rating,
   type,
+  tag,
   layout,
   firstPage,
-}: PostFilter & {
+}: PostQuery & {
   tab: FeedTab;
   layout: FeedLayout;
   firstPage: Promise<FeedPage | null>;
@@ -79,8 +80,9 @@ export function Feed({
     fetchNextPage,
     refetch,
   } = useInfiniteQuery({
-    queryKey: ["feed", tab, rating, type],
-    queryFn: ({ pageParam }) => fetchFeedPage(tab, pageParam, { rating, type }),
+    queryKey: ["feed", tab, rating, type, tag],
+    queryFn: ({ pageParam }) =>
+      fetchFeedPage(tab, pageParam, { rating, type, tag }),
     initialPageParam: null as string | null,
     getNextPageParam: (lastPage) => lastPage.nextPage,
     initialData: initialPage

@@ -58,7 +58,9 @@ async function TrendingTagsList() {
             tone="secondary"
             className={`h-8 scroll-mx-8 rounded-full px-3 text-sm ${tagColors[tag.category]}`}
           >
-            <Link href={`/t/${encodeURIComponent(tag.name)}`}>#{tag.name}</Link>
+            <Link href={`/tags/${encodeURIComponent(tag.name)}`}>
+              #{tag.name}
+            </Link>
           </Badge>
         ))}
       </div>

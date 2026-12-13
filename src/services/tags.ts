@@ -2,6 +2,8 @@ import "server-only";
 
 import { cacheLife } from "next/cache";
 
+import { dtextIntro } from "@/lib/utils";
+
 import { api, lastFullDay } from "./api";
 
 export type TrendingTag = {
@@ -43,4 +45,29 @@ export async function getTrendingTags(): Promise<TrendingTag[]> {
       return category ? [{ name, category }] : [];
     })
     .slice(0, 20);
+}
+
+/** How many posts have this tag, in every rating. */
+export async function getPostCount(tag: string): Promise<number> {
+  "use cache";
+  cacheLife("hours");
+
+  const tags = await api<{ post_count: number }[]>(
+    "/tags.json",
+    new URLSearchParams({ "search[name]": tag, only: "post_count" }),
+  );
+  return tags[0]?.post_count ?? 0;
+}
+
+/** The start of the tag's wiki page on Danbooru, in English. Empty if there is none. */
+export async function getTagDescription(tag: string): Promise<string> {
+  "use cache";
+  cacheLife("days");
+
+  const pages = await api<{ body: string; is_deleted: boolean }[]>(
+    "/wiki_pages.json",
+    new URLSearchParams({ "search[title]": tag, only: "body,is_deleted" }),
+  );
+  const page = pages.at(0);
+  return page && !page.is_deleted ? dtextIntro(page.body) : "";
 }

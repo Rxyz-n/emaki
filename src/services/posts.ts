@@ -12,8 +12,12 @@ export const feedTabs = [
   "top-day",
   "top-week",
   "top-month",
+  "top-all",
 ] as const;
 export type FeedTab = (typeof feedTabs)[number];
+
+/** `tag`: only posts with this tag. Check it with `isTag` first. */
+export type PostQuery = PostFilter & { tag?: string };
 
 export type Post = {
   id: number;
@@ -59,6 +63,7 @@ const feedTags: Record<FeedTab, () => string> = {
   "top-day": () => topTags(1),
   "top-week": () => topTags(7),
   "top-month": () => topTags(30),
+  "top-all": () => "order:score",
 };
 
 // "Sensitive" posts (rating:s) are only in All: too much for Safe, too little for NSFW.
@@ -77,6 +82,11 @@ const idCursor = /^b\d{1,10}$/;
 
 export function isFeedPageParam(tab: FeedTab, page: string) {
   return (tab === "new" ? idCursor : pageNumber).test(page);
+}
+
+/** False for anything but a single search term: a tag like `rating:e or` would undo the rating filter. */
+export function isTag(tag: string) {
+  return /^\S+$/.test(tag);
 }
 
 function toPost(post: ApiPost): Post[] {
@@ -104,12 +114,12 @@ function toPost(post: ApiPost): Post[] {
 export async function getFeedPage(
   tab: FeedTab,
   page: string | null,
-  { rating, type }: PostFilter,
+  { rating, type, tag }: PostQuery,
 ): Promise<FeedPage> {
   "use cache";
   cacheLife("minutes");
 
-  const tags = [feedTags[tab](), ratingTags[rating], typeTags[type]]
+  const tags = [tag, feedTags[tab](), ratingTags[rating], typeTags[type]]
     .filter(Boolean)
     .join(" ");
   const params = new URLSearchParams({ tags, limit: "40" });
