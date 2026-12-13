@@ -20,6 +20,9 @@ node_modules/
 # production
 /build
 
+# private notes
+/docs/
+
 # misc
 .DS_Store
 *.pem
