@@ -18,9 +18,11 @@ export function ShowMore({ children }: { children: ReactNode }) {
     const content = contentRef.current;
     // The expanded box has no height limit to compare with.
     if (!box || !content || expanded) return;
-    const observer = new ResizeObserver(() =>
-      setFits(content.offsetHeight <= box.offsetHeight),
-    );
+    const observer = new ResizeObserver(() => {
+      // Next.js hides this page after people leave it. Without its button it would be shorter when they return.
+      if (!content.offsetHeight) return;
+      setFits(content.offsetHeight <= box.offsetHeight);
+    });
     observer.observe(content);
     return () => observer.disconnect();
   }, [expanded]);

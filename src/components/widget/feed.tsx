@@ -103,6 +103,8 @@ export function Feed({
     select: uniquePosts,
     // A refetch could reorder posts that masonic has already placed.
     staleTime: Infinity,
+    // Otherwise the loaded pages are gone when people come back from a post after 5 minutes.
+    gcTime: Infinity,
     retry: 1,
   });
 

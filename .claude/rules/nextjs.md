@@ -36,6 +36,15 @@ paths:
 - Navigate with `<Link>`. Use `useRouter` only for navigation that does not come from a link.
 - Use `proxy.ts`; `middleware.ts` is deprecated.
 
+## Pages stay alive after navigation (`cacheComponents` is on)
+
+Next.js hides the last 3 pages with `<Activity>` instead of unmounting them. State and DOM stay, effects are cleaned up, and everything measures 0.
+
+- Reset state that must not survive leaving the page in a `useLayoutEffect` cleanup. Pause videos there too, or the sound goes on.
+- In a `ResizeObserver`, ignore a size of 0. Otherwise the page changes height while hidden, and Back lands in the wrong place.
+- No fixed `id` for `aria-labelledby` and similar: a hidden page can have the same one. Use `useId` or `aria-label`.
+- Data that a list needs after Back must stay in TanStack Query: set `gcTime: Infinity`, because the default drops it after 5 minutes.
+
 ## Server Actions and Route Handlers
 
 - Both are public endpoints: validate input and check permissions inside each one.
