@@ -1,11 +1,6 @@
-"use client";
-
-import { useRouter } from "next/navigation";
-import { useTransition } from "react";
-
 import { Button } from "@/components/ui/button";
 
-/** Without `onRetry`, the button loads the server's part of the page again, so Server Components can use it. */
+/** Without `onRetry`, only the message is shown. */
 export function LoadError({
   message,
   onRetry,
@@ -13,21 +8,20 @@ export function LoadError({
   message: string;
   onRetry?: () => void;
 }) {
-  const router = useRouter();
-  const [retrying, startTransition] = useTransition();
   return (
     <div role="alert" className="flex flex-col items-center gap-3 py-8">
       <p className="text-muted-foreground">{message}</p>
-      <Button
-        type="button"
-        variant="outline"
-        tone="secondary"
-        size="sm"
-        disabled={retrying}
-        onClick={onRetry ?? (() => startTransition(() => router.refresh()))}
-      >
-        Try again
-      </Button>
+      {onRetry && (
+        <Button
+          type="button"
+          variant="outline"
+          tone="secondary"
+          size="sm"
+          onClick={onRetry}
+        >
+          Try again
+        </Button>
+      )}
     </div>
   );
 }
