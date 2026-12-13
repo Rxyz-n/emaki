@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 
-import { cn } from "@/lib/cn";
+import { cn } from "@/lib/utils";
 
 /** Text field. Needs a `<label>` or an `aria-label`; set `aria-invalid` to show an error. */
 export function Input({ className, ...props }: ComponentProps<"input">) {

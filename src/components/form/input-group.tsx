@@ -5,7 +5,7 @@ import type { ComponentProps } from "react";
 
 import { Input } from "@/components/form/input";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/cn";
+import { cn } from "@/lib/utils";
 
 const controlSelector = "[data-slot=input-group-control]";
 

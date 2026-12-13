@@ -14,7 +14,7 @@ import {
 
 import { ChevronLeft, ChevronRight } from "@/components/icons";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/cn";
+import { cn } from "@/lib/utils";
 
 /** Mouse only: touch already scrolls natively, with momentum. */
 function useDragToScroll() {

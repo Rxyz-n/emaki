@@ -1,4 +1,4 @@
-import { cn } from "@/lib/cn";
+import { cn } from "@/lib/utils";
 
 /** Placeholder block. Put `role="status"` on the wrapper, not here. */
 export function Skeleton({ className }: { className?: string }) {

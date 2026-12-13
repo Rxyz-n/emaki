@@ -1,6 +1,6 @@
 import { Play } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
-import { formatDuration } from "@/lib/format-duration";
+import { formatDuration } from "@/lib/utils";
 import type { Post } from "@/services/posts";
 
 /** Marks posts that move, because their cards show a still image. Needs a `relative` parent. */

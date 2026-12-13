@@ -2,7 +2,7 @@ import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
 import type { ComponentProps } from "react";
 
-import { cn } from "@/lib/cn";
+import { cn } from "@/lib/utils";
 
 export const buttonVariants = cva(
   "inline-flex shrink-0 cursor-pointer items-center justify-center text-sm font-medium whitespace-nowrap transition-[opacity,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:opacity-70 disabled:pointer-events-none disabled:opacity-50 [&>svg]:shrink-0",
