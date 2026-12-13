@@ -22,8 +22,12 @@ export function Footer() {
           size="sm"
           className="max-sm:size-11 max-sm:px-0"
         >
-          {/* TODO: add `href` when the repository is public. */}
-          <a title="Fork me on GitHub">
+          <a
+            href="https://github.com/Rxyz-n/emaki"
+            target="_blank"
+            rel="noreferrer"
+            title="Fork me on GitHub"
+          >
             <Github animated={false} className="size-4 max-sm:size-6" />
             {/* Phones: only the icon, but larger. */}
             <span className="max-sm:sr-only">Fork me on GitHub</span>
