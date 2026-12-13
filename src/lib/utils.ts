@@ -95,6 +95,31 @@ export function postTitle(post: { copyright: string; artist: string }) {
   return `${post.copyright} artwork by ${post.artist}`.trim();
 }
 
+/**
+ * `?download=1` makes Danbooru send the file as a download: the `download` attribute does nothing on links to another site.
+ * Danbooru accepts any name between `__` before the hash. This one is like its own: `__zani_wuthering_waves_drawn_by_re0n__<hash>.jpg`.
+ */
+export function downloadUrl(
+  fileUrl: string,
+  tags: Record<"character" | "copyright" | "artist", string[]>,
+) {
+  // "zani_(wuthering_waves)" is only "zani": the series comes next.
+  const characters = new Set(
+    tags.character.map((tag) => tag.replace(/_\(.*\)$/, "")),
+  );
+  const name = [
+    // Some posts have dozens, too many for a file name.
+    [...characters].slice(0, 3).join(" and "),
+    tags.copyright[0],
+    tags.artist.length && `drawn by ${tags.artist.slice(0, 3).join(" and ")}`,
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .replace(/[^a-z0-9]+/gi, "_")
+    .replace(/^_|_$/g, "");
+  return `${fileUrl.replace(/[^/]+$/, name ? `__${name}__$&` : "$&")}?download=1`;
+}
+
 // The most common sites. Their subdomains count too.
 const sourceSites: Record<string, string> = {
   "x.com": "X",

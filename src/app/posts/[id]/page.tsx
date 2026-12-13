@@ -18,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getFilter, getLayout } from "@/lib/advanced-config";
 import {
   cn,
+  downloadUrl,
   formatBytes,
   parseDtext,
   postTitle,
@@ -168,8 +169,7 @@ function Details({ post }: { post: PostDetails }) {
           )}
           {fileUrl && (
             <Button asChild variant="outline" tone="secondary" className="px-6">
-              {/* The `download` attribute does nothing on links to another site. This makes Danbooru send the file as a download. */}
-              <a href={`${fileUrl}?download=1`} rel="noreferrer">
+              <a href={downloadUrl(fileUrl, post.tags)} rel="noreferrer">
                 <Download />
                 Download
               </a>

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   decodeTag,
+  downloadUrl,
   dtextIntro,
   formatBytes,
   formatDuration,
@@ -125,6 +126,46 @@ describe("postTitle", () => {
     expect(postTitle({ copyright: "", artist: "someone" })).toBe(
       "artwork by someone",
     );
+  });
+});
+
+describe("downloadUrl", () => {
+  const fileUrl = "https://cdn.donmai.us/original/4e/84/4e84.jpg";
+  const nameOf = (tags: Partial<Parameters<typeof downloadUrl>[1]>) =>
+    downloadUrl(fileUrl, {
+      character: [],
+      copyright: [],
+      artist: [],
+      ...tags,
+    }).slice("https://cdn.donmai.us/original/4e/84/".length);
+
+  it("names the file after the character, the series and the artist", () => {
+    expect(
+      nameOf({
+        character: ["zani_(wuthering_waves)"],
+        copyright: ["wuthering_waves"],
+        artist: ["re0n"],
+      }),
+    ).toBe("__zani_wuthering_waves_drawn_by_re0n__4e84.jpg?download=1");
+  });
+
+  it("keeps only letters and numbers", () => {
+    expect(
+      nameOf({ copyright: ["fate/grand_order"], artist: ["kanon_(pixiv3)"] }),
+    ).toBe("__fate_grand_order_drawn_by_kanon_pixiv3__4e84.jpg?download=1");
+  });
+
+  it("names at most 3 characters, each once, and one series", () => {
+    expect(
+      nameOf({
+        character: ["a_(x)", "a_(y)", "b", "c", "d"],
+        copyright: ["s", "t"],
+      }),
+    ).toBe("__a_and_b_and_c_s__4e84.jpg?download=1");
+  });
+
+  it("keeps the name of the file when there are no tags", () => {
+    expect(nameOf({})).toBe("4e84.jpg?download=1");
   });
 });
 
