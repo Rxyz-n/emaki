@@ -22,7 +22,7 @@ const jetBrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: "Emaki",
-  description: "Image board powered by Danbooru",
+  description: "Anime image board powered by Danbooru",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
