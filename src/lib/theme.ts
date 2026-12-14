@@ -1,5 +1,5 @@
 /** The first one is the default. Their colors are in globals.css. */
-export const accents = ["sumi", "sakura", "yamabuki", "asagi"] as const;
+export const accents = ["neutral", "sakura", "yamabuki", "asagi"] as const;
 export type Accent = (typeof accents)[number];
 
 // Runs as an inline script too, so it cannot use anything from outside itself.

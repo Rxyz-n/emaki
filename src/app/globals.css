@@ -60,7 +60,7 @@
   --tag-general: oklch(0.793 0.106 254.5);
 }
 
-/* The default is sumi, without color. The other accents: data-accent on <html>. --tint: 1 gives the grays the --hue of the accent. */
+/* The default is neutral, without color. The other accents: data-accent on <html>. --tint: 1 gives the grays the --hue of the accent. */
 [data-accent] {
   --tint: 1;
   --primary-foreground: oklch(0.2 0.05 var(--hue));

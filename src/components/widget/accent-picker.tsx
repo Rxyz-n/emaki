@@ -41,11 +41,11 @@ export function AccentPicker() {
             />
             <span className="sr-only">{accent}</span>
             <span
-              // Gives this dot the colors of its own accent. Sumi has none, so it uses the text color.
-              data-accent={accent === "sumi" ? undefined : accent}
+              // Gives this dot the colors of its own accent. Neutral has none, so it uses the text color.
+              data-accent={accent === "neutral" ? undefined : accent}
               className={cn(
                 "flex size-7.5 items-center justify-center rounded-full outline-offset-2 outline-ring group-has-focus-visible:outline-2",
-                accent === "sumi"
+                accent === "neutral"
                   ? "bg-foreground text-background"
                   : "bg-primary text-primary-foreground",
               )}
