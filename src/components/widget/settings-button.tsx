@@ -152,7 +152,7 @@ export function SettingsButton({ saved }: { saved: Options }) {
           title="Settings"
           className="fixed bottom-3 left-3 z-20 bg-card shadow-lg"
         >
-          <Settings />
+          <Settings animated={false} />
         </Button>
       </DialogTrigger>
       <DialogContent
