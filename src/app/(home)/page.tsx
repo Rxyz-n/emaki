@@ -8,7 +8,7 @@ import {
   type FeedPaging,
   type PostFilter,
 } from "@/lib/advanced-config";
-import { linkPreview } from "@/lib/utils";
+import { linkPreview, siteUrl } from "@/lib/utils";
 import { getFeedPage, getPreviewImage, parsePage } from "@/services/posts";
 
 import { HomeContent } from "./home-content";
@@ -23,6 +23,14 @@ export async function generateMetadata(): Promise<Metadata> {
     ...linkPreview(await getPreviewImage("hot")),
   };
 }
+
+/** Asks Google to show "Emaki" as the name of the site, not its domain. It only reads this on the home page. */
+const websiteJsonLd = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "Emaki",
+  url: siteUrl,
+});
 
 async function getFirstPage(
   searchParams: PageProps<"/">["searchParams"],
@@ -45,6 +53,10 @@ export default function Home({ searchParams }: PageProps<"/">) {
   const paging = getPaging();
   return (
     <div className="mx-auto max-w-[90rem] px-6">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: websiteJsonLd }}
+      />
       <h1 className="sr-only">Emaki</h1>
       <Suspense fallback={<HomeContent />}>
         <HomeContent
