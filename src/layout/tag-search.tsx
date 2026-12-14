@@ -23,6 +23,7 @@ import {
   PopoverAnchor,
   PopoverContent,
 } from "@/components/overlay/popover";
+import { Button } from "@/components/ui/button";
 import { cn, maxTagLength, tagHref } from "@/lib/utils";
 import type { TagSuggestion } from "@/services/tags";
 
@@ -120,6 +121,13 @@ export function TagSearch() {
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
+    // With the list open, Esc only closes the list, which prevents the default.
+    if (
+      event.key === "Escape" &&
+      !event.defaultPrevented &&
+      !event.nativeEvent.isComposing
+    )
+      return inputRef.current?.blur();
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
     // While composing, the arrows pick a word in the input method's own list.
     if (event.nativeEvent.isComposing || !text) return;
@@ -136,11 +144,30 @@ export function TagSearch() {
 
   return (
     <Popover open={shown} onOpenChange={setOpen}>
-      <form role="search" onSubmit={onSubmit}>
+      {/* The button for phones. Not a real one: the Tab key and screen readers reach the box itself. */}
+      <label
+        htmlFor={id}
+        title="Search"
+        className="-mr-3 flex size-11 cursor-pointer items-center justify-center text-muted-foreground transition-[color,opacity] duration-150 ease-[ease] hover:text-foreground active:opacity-70 md:hidden"
+      >
+        <Search animated={false} className="size-5" />
+      </label>
+      <form
+        role="search"
+        onSubmit={onSubmit}
+        // Phones: covers the header while the box has focus or the list is open.
+        className="max-md:absolute max-md:inset-0 max-md:flex max-md:items-center max-md:gap-2 max-md:bg-background max-md:px-6 max-md:transition-opacity max-md:duration-150 max-md:not-focus-within:not-has-aria-expanded:pointer-events-none max-md:not-focus-within:not-has-aria-expanded:opacity-0"
+        // Pressing a button keeps the focus in the box. Safari would drop it, and hide the button before the click.
+        onMouseDown={(event) => {
+          if ((event.target as HTMLElement).closest("button"))
+            event.preventDefault();
+        }}
+      >
         <PopoverAnchor asChild>
           <InputGroup className="h-10">
             <InputGroupInput
               ref={inputRef}
+              id={id}
               type="search"
               role="combobox"
               aria-label="Search by tag"
@@ -192,10 +219,27 @@ export function TagSearch() {
             )}
           </InputGroup>
         </PopoverAnchor>
+        <Button
+          type="button"
+          variant="link"
+          tone="secondary"
+          size="lg"
+          className="-mr-2 px-2 md:hidden"
+          onClick={(event) => {
+            setOpen(false);
+            inputRef.current?.blur();
+            // From the keyboard, the focus is on this button.
+            event.currentTarget.blur();
+          }}
+        >
+          Cancel
+        </Button>
       </form>
       <PopoverContent
         role="presentation"
-        className="w-(--radix-popover-trigger-width) p-1.5"
+        align="start"
+        // Phones: as wide as the header, under the Cancel button too.
+        className="w-(--radix-popover-trigger-width) p-1.5 max-md:w-[calc(100vw-3rem)]"
         // The cursor stays in the search box.
         onOpenAutoFocus={(event) => event.preventDefault()}
         onCloseAutoFocus={(event) => event.preventDefault()}
