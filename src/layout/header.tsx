@@ -1,6 +1,8 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import logo from "@/assets/logo.svg";
 import { ThemeSwitcher } from "@/components/widget/theme-switcher";
 
 import { CurrentNavLinks, NavLinks } from "./nav-links";
@@ -14,7 +16,7 @@ export function Header() {
         href="/"
         className="flex items-center gap-2 justify-self-start rounded-lg text-lg font-bold"
       >
-        <span aria-hidden className="size-7 rounded-lg bg-primary" />
+        <Image src={logo} alt="" loading="eager" className="size-7" />
         <span className="max-[25.5rem]:sr-only">Emaki</span>
       </Link>
       {/* Phones and small tablets: the search box takes its own row under the logo, the links and the theme switcher. */}
