@@ -8,16 +8,21 @@ import {
   type FeedPaging,
   type PostFilter,
 } from "@/lib/advanced-config";
-import { getFeedPage, parsePage } from "@/services/posts";
+import { linkPreview } from "@/lib/utils";
+import { getFeedPage, getPreviewImage, parsePage } from "@/services/posts";
 
 import { HomeContent } from "./home-content";
 import { feedTab, parseHomeView } from "./view";
 
-export const metadata: Metadata = {
-  title: "Emaki | Anime image board",
-  description:
-    "Browse popular, new and top rated anime art by series, character and artist.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: "Emaki | Anime image board",
+    description:
+      "Browse popular, new and top rated anime art by series, character and artist.",
+    // The same image as on `/posts`.
+    ...linkPreview(await getPreviewImage("hot")),
+  };
+}
 
 async function getFirstPage(
   searchParams: PageProps<"/">["searchParams"],
