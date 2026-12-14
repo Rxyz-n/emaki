@@ -239,8 +239,11 @@ async function PostContent({ params }: Pick<Props, "params">) {
             </BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
-          {/* Not a link: there is no /posts page yet. */}
-          <BreadcrumbItem className="shrink-0">Posts</BreadcrumbItem>
+          <BreadcrumbItem className="shrink-0">
+            <BreadcrumbLink asChild>
+              <Link href="/posts">Posts</Link>
+            </BreadcrumbLink>
+          </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
             <BreadcrumbPage>{postTitle(post)}</BreadcrumbPage>

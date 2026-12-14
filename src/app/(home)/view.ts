@@ -5,7 +5,10 @@ export const periods = ["day", "week", "month"] as const;
 
 export type Tab = (typeof tabs)[number];
 export type Period = (typeof periods)[number];
-export type HomeView = { tab: Tab; period: Period };
+/** `path`: the page that shows this feed, `/` if left out. */
+export type HomeView = { tab: Tab; period: Period; path?: "/posts" };
+
+const tabLabels = { hot: "Hot", new: "New", top: "Top" };
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -22,11 +25,20 @@ export function feedTab({ tab, period }: HomeView): FeedTab {
   return tab === "top" ? `top-${period}` : tab;
 }
 
-/** Leaves the defaults out, so the default view is plain `/`. */
-export function homeHref({ tab, period }: HomeView): string {
+/** Leaves the defaults out, so the default view is the plain path. */
+export function homeHref({ tab, period, path }: HomeView): string {
   const params = new URLSearchParams();
   if (tab !== "hot") params.set("tab", tab);
   if (period !== "day") params.set("period", period);
   const query = params.toString();
-  return query ? `/?${query}` : "/";
+  return `${path ?? "/"}${query && `?${query}`}`;
+}
+
+/** One link per tab, for `FeedSection`. */
+export function homeLinks(view: HomeView) {
+  return tabs.map((tab) => ({
+    label: tabLabels[tab],
+    href: homeHref({ ...view, tab }),
+    active: tab === view.tab,
+  }));
 }

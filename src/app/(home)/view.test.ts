@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { feedTab, homeHref, parseHomeView, periods, tabs } from "./view";
+import {
+  feedTab,
+  homeHref,
+  homeLinks,
+  parseHomeView,
+  periods,
+  tabs,
+} from "./view";
 
 describe("home view", () => {
   it("defaults to Hot and Day", () => {
@@ -16,6 +23,22 @@ describe("home view", () => {
 
   it("uses a plain / for the default view", () => {
     expect(homeHref({ tab: "hot", period: "day" })).toBe("/");
+  });
+
+  it("links to the same view on /posts", () => {
+    const path = "/posts";
+    expect(homeHref({ tab: "hot", period: "day", path })).toBe("/posts");
+    expect(homeHref({ tab: "top", period: "week", path })).toBe(
+      "/posts?tab=top&period=week",
+    );
+  });
+
+  it("marks the open tab, and each tab keeps the path and period", () => {
+    expect(homeLinks({ tab: "new", period: "week", path: "/posts" })).toEqual([
+      { label: "Hot", href: "/posts?period=week", active: false },
+      { label: "New", href: "/posts?tab=new&period=week", active: true },
+      { label: "Top", href: "/posts?tab=top&period=week", active: false },
+    ]);
   });
 
   it("has one feed per period on Top only", () => {

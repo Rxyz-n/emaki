@@ -6,9 +6,7 @@ import { parsePage, type FeedPage } from "@/services/posts";
 
 import { Ranking } from "./ranking";
 import { TrendingTags } from "./trending-tags";
-import { feedTab, homeHref, parseHomeView, tabs } from "./view";
-
-const tabLabels = { hot: "Hot", new: "New", top: "Top" };
+import { feedTab, homeLinks, parseHomeView } from "./view";
 
 /** Without props it shows the loading state, for the Suspense fallback. */
 export function HomeContent({
@@ -39,11 +37,7 @@ export function HomeContent({
 
       {view && filter && layout && paging && firstPage && (
         <FeedSection
-          links={tabs.map((tab) => ({
-            label: tabLabels[tab],
-            href: homeHref({ ...view, tab }),
-            active: tab === view.tab,
-          }))}
+          links={homeLinks(view)}
           tab={feedTab(view)}
           query={filter}
           layout={layout}

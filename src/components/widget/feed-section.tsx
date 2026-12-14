@@ -12,7 +12,7 @@ import { SegmentedLinks } from "./segmented-control";
 
 /**
  * The bar with the tabs and the Advanced button, then the posts.
- * `page`: not in infinite scroll. `view`: only on the home page. `hideArtist`: only on the page of the artist.
+ * `page`: not in infinite scroll. `view`: only on the home page and `/posts`. `hideArtist`: only on the page of the artist.
  */
 export function FeedSection({
   links,

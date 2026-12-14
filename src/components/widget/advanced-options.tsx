@@ -137,7 +137,7 @@ function OptionsForm({
 
 /**
  * What the feed contains (period, rating, type), then how it is shown (layout, paging).
- * `href`: the first page of the feed. `view`: only on the home page, for the period of the Top tab.
+ * `href`: the first page of the feed. `view`: only on the home page and `/posts`, for the period of the Top tab.
  */
 export function AdvancedOptions({
   rating,
@@ -178,7 +178,7 @@ export function AdvancedOptions({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        {/* Only the icon where the text does not fit, so the sticky bar stays on one line. The home page has one tab more. */}
+        {/* Only the icon where the text does not fit, so the sticky bar stays on one line. The home page and `/posts` have one tab more. */}
         <Button
           type="button"
           variant="outline"
