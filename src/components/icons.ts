@@ -16,9 +16,9 @@ export {
   Github,
   Home,
   Moon,
-  Palette,
   Play,
   Search,
+  Settings,
   Squares,
   Sun,
 } from "pulsoicon-react";

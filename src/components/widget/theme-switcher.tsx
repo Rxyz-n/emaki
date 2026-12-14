@@ -1,10 +1,8 @@
 "use client";
 
-import { useLayoutEffect } from "react";
-
 import { Moon, Sun } from "@/components/icons";
 import { Button } from "@/components/ui/button";
-import { applySavedTheme, flipTheme } from "@/lib/theme";
+import { flipTheme } from "@/lib/theme";
 
 /** The circle, while it runs. */
 let reveal: Animation | null = null;
@@ -59,7 +57,10 @@ async function switchTheme(button: HTMLElement) {
   const onRootClick = ({ target, clientX, clientY }: MouseEvent) => {
     if (
       target === root &&
-      Math.hypot(clientX - x, clientY - y) <= box.width / 2
+      clientX >= box.left &&
+      clientX <= box.right &&
+      clientY >= box.top &&
+      clientY <= box.bottom
     ) {
       circle.reverse();
     }
@@ -79,26 +80,23 @@ async function switchTheme(button: HTMLElement) {
   }
 }
 
-/** Changes between dark, the default, and light. The icon shows the current theme. */
+/** Changes between dark, the default, and light. The icon and the text show the current theme. */
 export function ThemeSwitcher() {
-  // In development, Strict Mode puts back the class that `themeScript` removed.
-  useLayoutEffect(applySavedTheme, []);
-
   return (
     <Button
       type="button"
       variant="outline"
       tone="secondary"
-      size="icon-sm"
       title="Switch theme"
       onClick={(event) => switchTheme(event.currentTarget)}
-      className="bg-card max-sm:size-11"
+      // Same width for both texts.
+      className="min-w-24"
     >
       <Sun className="dark:hidden" />
       <Moon className="hidden dark:block" />
       {/* In CSS, because the server does not know the theme. */}
-      <span className="sr-only dark:hidden">Switch to dark theme</span>
-      <span className="sr-only hidden dark:block">Switch to light theme</span>
+      <span className="dark:hidden">Light</span>
+      <span className="hidden dark:block">Dark</span>
     </Button>
   );
 }

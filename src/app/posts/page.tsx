@@ -47,7 +47,6 @@ async function PostsFeed({ searchParams }: Props) {
       tab={tab}
       query={filter}
       layout={layout}
-      paging={paging}
       page={page}
       view={view}
       firstPage={getFeedPage(tab, page ? `${page}` : null, filter).catch(

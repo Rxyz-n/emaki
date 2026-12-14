@@ -139,7 +139,6 @@ async function TagContent({ params, searchParams }: Props) {
         tab={feedTab}
         query={query}
         layout={layout}
-        paging={paging}
         page={page}
         firstPage={getFeedPage(feedTab, page ? `${page}` : null, query).catch(
           (error) => {

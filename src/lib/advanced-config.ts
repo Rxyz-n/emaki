@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 
-// The choices in the Advanced popover. Each one is saved in its own cookie.
+// The choices in the Settings dialog. Each one is saved in its own cookie.
 
 export const ratings = ["all", "safe", "nsfw"] as const;
 export const postTypes = ["all", "image", "video"] as const;

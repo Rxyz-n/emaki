@@ -1,7 +1,7 @@
 import { Suspense, type ComponentProps } from "react";
 
 import type { HomeView } from "@/app/(home)/view";
-import type { FeedLayout, FeedPaging } from "@/lib/advanced-config";
+import type { FeedLayout } from "@/lib/advanced-config";
 import type { FeedPage, FeedTab, PostQuery } from "@/services/posts";
 
 import { AdvancedOptions } from "./advanced-options";
@@ -11,7 +11,7 @@ import { FeedPlaceholder } from "./feed-placeholder";
 import { SegmentedLinks } from "./segmented-control";
 
 /**
- * The bar with the tabs and the Advanced button, then the posts.
+ * The bar with the tabs, then the posts. The Top tab also has the Advanced button.
  * `page`: not in infinite scroll. `view`: only on the home page and `/posts`. `hideArtist`: only on the page of the artist.
  */
 export function FeedSection({
@@ -19,7 +19,6 @@ export function FeedSection({
   tab,
   query,
   layout,
-  paging,
   page,
   view,
   firstPage,
@@ -29,7 +28,6 @@ export function FeedSection({
   tab: FeedTab;
   query: PostQuery;
   layout: FeedLayout;
-  paging: FeedPaging;
   page?: number;
   view?: HomeView;
   firstPage: Promise<FeedPage | null>;
@@ -42,16 +40,11 @@ export function FeedSection({
     <main id="feed" className="pb-14">
       <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 bg-background/95 py-3 backdrop-blur-sm">
         <SegmentedLinks label="Feed" links={links} />
-        <div className="ml-auto">
-          <AdvancedOptions
-            rating={rating}
-            type={type}
-            layout={layout}
-            paging={paging}
-            href={href}
-            view={view}
-          />
-        </div>
+        {view?.tab === "top" && (
+          <div className="ml-auto">
+            <AdvancedOptions view={view} />
+          </div>
+        )}
       </div>
       <div className="pt-2">
         {/* key: masonic caches positions by index, so each list of posts needs its own grid. */}

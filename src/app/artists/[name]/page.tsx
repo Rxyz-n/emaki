@@ -164,7 +164,6 @@ async function ArtistContent({ params, searchParams }: Props) {
             tab={feedTab}
             query={query}
             layout={layout}
-            paging={paging}
             page={page}
             firstPage={firstPage}
             hideArtist

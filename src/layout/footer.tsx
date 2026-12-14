@@ -7,7 +7,8 @@ export function Footer() {
   return (
     <footer className="mt-auto border-t">
       <div className="mx-auto flex max-w-[90rem] items-center justify-between gap-x-6 px-6 py-4">
-        <div className="text-xs text-muted-foreground">
+        {/* Until the side margins are wide enough, the settings button covers this corner. */}
+        <div className="text-xs text-muted-foreground max-[95rem]:pl-10">
           <p className="mb-1 md:mb-0.5">
             Emaki is a non-commercial viewer for Danbooru, not affiliated with
             it.

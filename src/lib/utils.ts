@@ -45,7 +45,7 @@ export function emptyFeed({ rating, type }: PostFilter, page = 1) {
   if (page > 1) return { message: "No posts on this page.", canReset: false };
   if (rating === "safe" && type === "all")
     return {
-      message: "No Safe posts. Change Rating in Advanced to see more.",
+      message: "No Safe posts. Change Rating in Settings to see more.",
       canReset: false,
     };
   // Nothing is filtered here, and a reset would hide more.

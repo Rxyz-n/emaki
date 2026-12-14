@@ -106,7 +106,7 @@ describe("pageHref", () => {
 describe("emptyFeed", () => {
   it("says that other ratings are hidden on Safe", () => {
     expect(emptyFeed({ rating: "safe", type: "all" })).toEqual({
-      message: "No Safe posts. Change Rating in Advanced to see more.",
+      message: "No Safe posts. Change Rating in Settings to see more.",
       canReset: false,
     });
   });

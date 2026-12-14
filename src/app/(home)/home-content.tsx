@@ -44,7 +44,6 @@ export function HomeContent({
           tab={feedTab(view)}
           query={filter}
           layout={layout}
-          paging={paging}
           page={parsePage(paging, use(searchParams).page)}
           view={view}
           firstPage={firstPage}
