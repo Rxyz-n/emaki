@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /** Cuts its content after two and a half rows of chips, with a button that shows the rest. No button if everything fits. */
-export function ShowMore({ children }: { children: ReactNode }) {
+export function CollapsedChips({ children }: { children: ReactNode }) {
   const [expanded, setExpanded] = useState(false);
   const [fits, setFits] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);

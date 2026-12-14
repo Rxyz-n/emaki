@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getRelatedTags } from "@/services/tags";
 
-import { ShowMore } from "./show-more";
+import { CollapsedChips } from "./collapsed-chips";
 
 const tagColors = {
   copyright: "text-tag-copyright",
@@ -46,7 +46,7 @@ async function RelatedTagsList({ tag }: { tag: string }) {
 
   return (
     <RelatedRow>
-      <ShowMore>
+      <CollapsedChips>
         {label}
         {tags.map(({ name, category, postCount }) => (
           // `relative` keeps the `sr-only` text inside the cut row. Otherwise it makes the page taller.
@@ -66,7 +66,7 @@ async function RelatedTagsList({ tag }: { tag: string }) {
             </Link>
           </Badge>
         ))}
-      </ShowMore>
+      </CollapsedChips>
     </RelatedRow>
   );
 }
