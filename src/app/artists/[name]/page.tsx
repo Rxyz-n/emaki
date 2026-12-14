@@ -18,9 +18,15 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { FeedSection } from "@/components/widget/feed-section";
 import { PostCount } from "@/components/widget/post-count";
 import { getFilter, getLayout, getPaging } from "@/lib/advanced-config";
-import { cn, decodeTag, tagHref } from "@/lib/utils";
+import { cn, decodeTag, linkPreview, tagHref } from "@/lib/utils";
 import { getArtist, type Artist } from "@/services/artists";
-import { getBanner, getFeedPage, isTag, parsePage } from "@/services/posts";
+import {
+  getBanner,
+  getFeedPage,
+  getPreviewImage,
+  isTag,
+  parsePage,
+} from "@/services/posts";
 
 import { Banner } from "./banner";
 
@@ -51,6 +57,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `${name} | Emaki`,
     description: `Anime art by ${name}${aka && `, also known as ${aka}`}.`,
+    ...linkPreview(await getPreviewImage("top-all", { tag: name })),
   };
 }
 

@@ -16,14 +16,17 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ShowMoreRows } from "@/components/widget/show-more-rows";
 import { getFilter } from "@/lib/advanced-config";
-import { tagHref } from "@/lib/utils";
+import { linkPreview, tagHref } from "@/lib/utils";
 import { getArtists } from "@/services/artists";
-import { getHotArtists } from "@/services/posts";
+import { getHotArtists, getPreviewImage } from "@/services/posts";
 
-export const metadata: Metadata = {
-  title: "Artists | Emaki",
-  description: "The artists behind the anime art that is popular right now.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: "Artists | Emaki",
+    description: "The artists behind the anime art that is popular right now.",
+    ...linkPreview(await getPreviewImage("hot", { index: 2 })),
+  };
+}
 
 const listClass = "grid gap-x-12 min-[54rem]:grid-cols-2";
 // No line under the last row, which has two artists when there are two columns.

@@ -7,6 +7,7 @@ import {
   emptyFeed,
   formatBytes,
   formatDuration,
+  linkPreview,
   pageHref,
   pageItems,
   parseDtext,
@@ -165,6 +166,19 @@ describe("formatBytes", () => {
     [18_512_345, "18.5 MB"],
   ])("formats %i bytes as %s", (bytes, text) => {
     expect(formatBytes(bytes)).toBe(text);
+  });
+});
+
+describe("linkPreview", () => {
+  it("shows the image large", () => {
+    expect(linkPreview("1.webp")).toMatchObject({
+      openGraph: { siteName: "Emaki", images: ["1.webp"] },
+      twitter: { card: "summary_large_image" },
+    });
+  });
+
+  it("adds nothing without an image", () => {
+    expect(linkPreview(undefined)).toEqual({});
   });
 });
 

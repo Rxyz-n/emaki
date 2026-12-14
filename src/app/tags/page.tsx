@@ -16,17 +16,21 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SegmentedLinks } from "@/components/widget/segmented-control";
 import { ShowMoreRows } from "@/components/widget/show-more-rows";
 import { getFilter } from "@/lib/advanced-config";
-import { tagHref } from "@/lib/utils";
+import { linkPreview, tagHref } from "@/lib/utils";
+import { getPreviewImage } from "@/services/posts";
 import {
   getTopTags,
   topTagCategories,
   type TopTagCategory,
 } from "@/services/tags";
 
-export const metadata: Metadata = {
-  title: "Tags | Emaki",
-  description: "The series, characters and themes with the most anime art.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: "Tags | Emaki",
+    description: "The series, characters and themes with the most anime art.",
+    ...linkPreview(await getPreviewImage("hot", { index: 1 })),
+  };
+}
 
 const labels = {
   copyright: "Copyright",

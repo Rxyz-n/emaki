@@ -1,4 +1,5 @@
 import { clsx, type ClassValue } from "clsx";
+import type { Metadata } from "next";
 import { twMerge } from "tailwind-merge";
 
 import type { PostFilter } from "./advanced-config";
@@ -119,13 +120,23 @@ export function pickUnseen<T extends { id: number }>(
   return posts.toSorted((a, b) => order(a) - order(b)).slice(0, count);
 }
 
-/** For link previews. A page that sets its own `openGraph` replaces all of it, so it has to include this. */
+/** For link previews. */
 export const openGraph = {
   siteName: "Emaki",
   type: "website",
   // The page's own path.
   url: "./",
 } as const;
+
+/** Metadata that adds an image to link previews. */
+export function linkPreview(image: string | undefined): Metadata {
+  if (!image) return {};
+  return {
+    // Replaces all of the layout's `openGraph`.
+    openGraph: { ...openGraph, images: [image] },
+    twitter: { card: "summary_large_image" },
+  };
+}
 
 /** Danbooru posts have no title of their own. */
 export function postTitle(post: { copyright: string; artist: string }) {

@@ -16,12 +16,16 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FeedSection } from "@/components/widget/feed-section";
 import { getFilter, getLayout, getPaging } from "@/lib/advanced-config";
-import { getFeedPage, parsePage } from "@/services/posts";
+import { linkPreview } from "@/lib/utils";
+import { getFeedPage, getPreviewImage, parsePage } from "@/services/posts";
 
-export const metadata: Metadata = {
-  title: "Posts | Emaki",
-  description: "Popular, new and top rated anime art.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: "Posts | Emaki",
+    description: "Popular, new and top rated anime art.",
+    ...linkPreview(await getPreviewImage("hot")),
+  };
+}
 
 type Props = Pick<PageProps<"/posts">, "searchParams">;
 

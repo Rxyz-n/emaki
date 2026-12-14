@@ -275,6 +275,27 @@ export async function getFeedPage(
   };
 }
 
+async function getSafeImages(tab: FeedTab, tag?: string) {
+  "use cache";
+  // Longer than the list, because static pages are made again whenever this ends.
+  cacheLife("days");
+
+  // What the pages load by default, so this is rarely another request.
+  const query = { rating: "safe", type: "all", tag } as const;
+  const { posts } = await getFeedPage(tab, null, query);
+  return posts.slice(0, 3).map((post) => post.imageUrl);
+}
+
+/** For link previews: one of the first 3 images of the list. Always Safe, because anyone in a chat can see it. Missing if there is none, or it can't be loaded. */
+export async function getPreviewImage(
+  tab: FeedTab,
+  { tag, index = 0 }: { tag?: string; index?: 0 | 1 | 2 } = {},
+): Promise<string | undefined> {
+  // Not worth an error: the preview still has its text.
+  const images = await getSafeImages(tab, tag).catch(() => []);
+  return images[index];
+}
+
 export type Banner = {
   /** What to show first. */
   url: string;

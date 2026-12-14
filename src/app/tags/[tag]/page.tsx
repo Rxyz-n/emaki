@@ -17,10 +17,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { FeedSection } from "@/components/widget/feed-section";
 import { PostCount } from "@/components/widget/post-count";
 import { getFilter, getLayout, getPaging } from "@/lib/advanced-config";
-import { decodeTag, tagHref } from "@/lib/utils";
+import { decodeTag, linkPreview, tagHref } from "@/lib/utils";
 import { getArtist } from "@/services/artists";
 import {
   getFeedPage,
+  getPreviewImage,
   isTag,
   maxSortedPosts,
   parsePage,
@@ -47,13 +48,24 @@ async function getTag(params: Props["params"]) {
   return tag;
 }
 
+/** Danbooru can't sort all posts of a huge tag. */
+async function getTopTab(tag: string) {
+  // If the count can't be loaded, `PostCount` logs it.
+  const count = await getPostCount(tag).catch(() => null);
+  return count !== null && count > maxSortedPosts ? "top-month" : "top-all";
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const tag = await getTag(params);
-  // `Description` logs the error.
-  const description = await getTagDescription(tag).catch(() => "");
+  const [description, image] = await Promise.all([
+    // `Description` logs the error.
+    getTagDescription(tag).catch(() => ""),
+    getTopTab(tag).then((topTab) => getPreviewImage(topTab, { tag })),
+  ]);
   return {
     title: `#${tag} | Emaki`,
     description: description || `Anime art of ${tag.replaceAll("_", " ")}.`,
+    ...linkPreview(image),
   };
 }
 
@@ -80,10 +92,7 @@ async function TagContent({ params, searchParams }: Props) {
     ]);
   const isNew = tab === "new";
   const page = parsePage(paging, pageParam);
-  // If the count can't be loaded, `PostCount` logs it.
-  const count = await getPostCount(tag).catch(() => null);
-  const isHuge = count !== null && count > maxSortedPosts;
-  const feedTab = isNew ? "new" : isHuge ? "top-month" : "top-all";
+  const feedTab = isNew ? "new" : await getTopTab(tag);
   const query = { ...filter, tag };
   const href = `/tags/${encodeURIComponent(tag)}`;
 

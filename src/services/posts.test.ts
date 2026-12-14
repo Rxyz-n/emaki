@@ -7,6 +7,7 @@ import {
   getHotArtists,
   getLastPage,
   getPost,
+  getPreviewImage,
   getRelatedPosts,
   getSimilarPosts,
   isFeedPageParam,
@@ -334,6 +335,47 @@ describe("getDailyRanking", () => {
   it("fails when Danbooru sends no posts", async () => {
     fetchMock.mockResolvedValue(Response.json([]));
     await expect(getDailyRanking("safe")).rejects.toThrow("no posts");
+  });
+});
+
+describe("getPreviewImage", () => {
+  it("is the first Safe image of the list", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json([apiPost(1, { file_url: undefined }), apiPost(2)]),
+    );
+    expect(await getPreviewImage("top-all", { tag: "azur_lane" })).toBe(
+      "https://cdn.donmai.us/720x720/2.webp",
+    );
+    expect(requestedParams().get("tags")).toBe(
+      "azur_lane order:score rating:g",
+    );
+  });
+
+  it("is the hottest Safe image without a tag", async () => {
+    fetchMock.mockResolvedValue(Response.json([apiPost(1)]));
+    expect(await getPreviewImage("hot")).toBe(
+      "https://cdn.donmai.us/720x720/1.webp",
+    );
+    expect(requestedParams().get("tags")).toBe("order:rank rating:g");
+  });
+
+  it("can be a later image, for pages that share a list", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json([1, 2, 3].map((id) => apiPost(id))),
+    );
+    expect(await getPreviewImage("hot", { index: 2 })).toBe(
+      "https://cdn.donmai.us/720x720/3.webp",
+    );
+  });
+
+  it.each([
+    ["there are no Safe posts", () => Response.json([])],
+    ["Danbooru fails", () => new Response("no", { status: 500 })],
+  ])("is missing when %s", async (_, response) => {
+    fetchMock.mockResolvedValue(response());
+    expect(
+      await getPreviewImage("top-all", { tag: "azur_lane" }),
+    ).toBeUndefined();
   });
 });
 

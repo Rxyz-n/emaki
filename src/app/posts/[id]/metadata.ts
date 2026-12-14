@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { openGraph, postTitle } from "@/lib/utils";
+import { linkPreview, postTitle } from "@/lib/utils";
 import type { PostDetails } from "@/services/posts";
 
 /** What search engines and link previews show. NSFW images are blurred there, because the page hides them too. */
@@ -20,8 +20,7 @@ export function postMetadata(post: PostDetails): Metadata {
   return {
     title: `${postTitle(post)} | Emaki`,
     description: `${post.width} × ${post.height} ${post.fileType}${characters && ` with ${characters}`}. Posted on ${post.date}.`,
-    openGraph: { ...openGraph, images: media && image ? [image] : undefined },
-    twitter: { card: "summary_large_image" },
+    ...linkPreview(media ? image : undefined),
     // For Google's SafeSearch.
     other: isNsfw ? { rating: "adult" } : undefined,
   };
