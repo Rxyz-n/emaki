@@ -1,3 +1,4 @@
+import { pageHref } from "@/lib/utils";
 import type { FeedTab } from "@/services/posts";
 
 export const tabs = ["hot", "new", "top"] as const;
@@ -9,6 +10,7 @@ export type Period = (typeof periods)[number];
 export type HomeView = { tab: Tab; period: Period; path?: "/posts" };
 
 const tabLabels = { hot: "Hot", new: "New", top: "Top" };
+const periodLabels = { day: "Day", week: "Week", month: "Month" };
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -40,5 +42,14 @@ export function homeLinks(view: HomeView) {
     label: tabLabels[tab],
     href: homeHref({ ...view, tab }),
     active: tab === view.tab,
+  }));
+}
+
+/** One link per period of the Top tab, for `FeedSection`. They open at the start of the posts. */
+export function periodLinks(view: HomeView) {
+  return periods.map((period) => ({
+    label: periodLabels[period],
+    href: pageHref(homeHref({ ...view, period }), 1),
+    active: period === view.period,
   }));
 }

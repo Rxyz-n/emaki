@@ -1,17 +1,17 @@
 import { Suspense, type ComponentProps } from "react";
 
-import type { HomeView } from "@/app/(home)/view";
+import { periodLinks, type HomeView } from "@/app/(home)/view";
 import type { FeedLayout } from "@/lib/advanced-config";
 import type { FeedPage, FeedTab, PostQuery } from "@/services/posts";
 
-import { AdvancedOptions } from "./advanced-options";
 import { Feed } from "./feed";
 import { FeedPagination } from "./feed-pagination";
 import { FeedPlaceholder } from "./feed-placeholder";
+import { PeriodSelect } from "./period-select";
 import { SegmentedLinks } from "./segmented-control";
 
 /**
- * The bar with the tabs, then the posts. The Top tab also has the Advanced button.
+ * The bar with the tabs, then the posts. The Top tab also has the periods.
  * `page`: not in infinite scroll. `view`: only on the home page and `/posts`. `hideArtist`: only on the page of the artist.
  */
 export function FeedSection({
@@ -38,12 +38,21 @@ export function FeedSection({
   const list = `${tab} ${rating} ${type} ${tag}`;
   return (
     <main id="feed" className="pb-14">
-      <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 bg-background/95 py-3 backdrop-blur-sm">
+      <div className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-background/95 py-3 backdrop-blur-sm">
         <SegmentedLinks label="Feed" links={links} />
         {view?.tab === "top" && (
-          <div className="ml-auto">
-            <AdvancedOptions view={view} />
-          </div>
+          <>
+            {/* Phones: a menu, so the bar stays on one line. */}
+            <PeriodSelect label="Period" links={periodLinks(view)} />
+            <div className="max-sm:hidden">
+              <SegmentedLinks
+                label="Period"
+                links={periodLinks(view)}
+                // Each period is a request to Danbooru, and most visitors open only one.
+                prefetch={false}
+              />
+            </div>
+          </>
         )}
       </div>
       <div className="pt-2">

@@ -5,6 +5,7 @@ import {
   homeHref,
   homeLinks,
   parseHomeView,
+  periodLinks,
   periods,
   tabs,
 } from "./view";
@@ -39,6 +40,28 @@ describe("home view", () => {
       { label: "New", href: "/posts?tab=new&period=week", active: true },
       { label: "Top", href: "/posts?tab=top&period=week", active: false },
     ]);
+  });
+
+  it("marks the open period, and each period keeps the path and tab", () => {
+    expect(periodLinks({ tab: "top", period: "week", path: "/posts" })).toEqual(
+      [
+        {
+          label: "Day",
+          href: "/posts?tab=top#feed",
+          active: false,
+        },
+        {
+          label: "Week",
+          href: "/posts?tab=top&period=week#feed",
+          active: true,
+        },
+        {
+          label: "Month",
+          href: "/posts?tab=top&period=month#feed",
+          active: false,
+        },
+      ],
+    );
   });
 
   it("has one feed per period on Top only", () => {

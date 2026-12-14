@@ -12,7 +12,6 @@ export {
   Close,
   Download,
   Ellipsis,
-  Filter,
   Github,
   Home,
   Moon,
