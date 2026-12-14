@@ -14,7 +14,10 @@ const tagColors = {
 
 function TrendingRow({ children }: { children: ReactNode }) {
   return (
-    <nav aria-label="Trending tags" className="flex items-center gap-2 pb-8">
+    <nav
+      aria-label="Trending tags"
+      className="flex items-center gap-2 pt-1 pb-5"
+    >
       <span className="mr-1 text-muted-foreground">Trending:</span>
       {/* The padding inside leaves room for focus outlines. */}
       <ScrollArea

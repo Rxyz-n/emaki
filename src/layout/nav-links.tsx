@@ -3,8 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { Button } from "@/components/ui/button";
-
 const links = [
   { label: "Posts", href: "/posts" },
   { label: "Tags", href: "/tags" },
@@ -16,21 +14,14 @@ export function NavLinks({ pathname }: { pathname?: string }) {
   return (
     <nav aria-label="Main" className="flex">
       {links.map(({ label, href }) => (
-        <Button
+        <Link
           key={href}
-          asChild
-          variant="ghost"
-          tone="secondary"
-          size="sm"
-          className="text-muted-foreground aria-[current=page]:text-foreground max-sm:h-11 max-sm:px-1.5 max-[22rem]:px-1"
+          href={href}
+          aria-current={pathname === href ? "page" : undefined}
+          className="flex h-8 items-center rounded-md px-3 font-medium text-muted-foreground transition-[color,opacity] duration-150 ease-[ease] hover:text-foreground active:opacity-70 aria-[current=page]:text-foreground max-sm:h-11 max-sm:px-1.5 max-[22rem]:px-1"
         >
-          <Link
-            href={href}
-            aria-current={pathname === href ? "page" : undefined}
-          >
-            {label}
-          </Link>
-        </Button>
+          {label}
+        </Link>
       ))}
     </nav>
   );
