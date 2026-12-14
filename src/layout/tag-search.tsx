@@ -138,7 +138,7 @@ export function TagSearch() {
     <Popover open={shown} onOpenChange={setOpen}>
       <form role="search" onSubmit={onSubmit}>
         <PopoverAnchor asChild>
-          <InputGroup className="h-11">
+          <InputGroup className="h-10">
             <InputGroupInput
               ref={inputRef}
               type="search"
@@ -171,7 +171,11 @@ export function TagSearch() {
               <Search animated={false} className="size-4.5" />
             </InputGroupAddon>
             {value && (
-              <InputGroupAddon align="inline-end">
+              // The button sits 4px inside the box on every side.
+              <InputGroupAddon
+                align="inline-end"
+                className="has-[>button]:mr-[-0.8125rem]"
+              >
                 <InputGroupButton
                   size="icon-sm"
                   aria-label="Clear search"

@@ -89,10 +89,10 @@ export function ThemeSwitcher() {
       type="button"
       variant="outline"
       tone="secondary"
-      size="icon-lg"
+      size="icon-sm"
       title="Switch theme"
       onClick={(event) => switchTheme(event.currentTarget)}
-      className="bg-card"
+      className="bg-card max-sm:size-11"
     >
       <Sun className="dark:hidden" />
       <Moon className="hidden dark:block" />
