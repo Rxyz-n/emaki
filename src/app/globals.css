@@ -5,27 +5,29 @@
 /* Colors and font: see docs/DESIGN.md */
 :root {
   color-scheme: light;
-  --sakura: oklch(0.773 0.148 357.8);
-  --sakura-foreground: oklch(0.2 0.05 357.8);
-  --primary: var(--sakura);
-  --primary-foreground: var(--sakura-foreground);
-  --background: color-mix(in oklab, var(--sakura) 1%, #fbfbfb);
-  --foreground: oklch(0.22 0.004 357.8);
-  --card: oklch(0.962 0.002 357.8);
+  --hue: 0;
+  --tint: 0;
+  --primary: oklch(0.27 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --background: oklch(0.982 calc(0.0055 * var(--tint)) var(--hue));
+  --foreground: oklch(0.23 calc(0.008 * var(--tint)) var(--hue));
+  --card: oklch(0.957 calc(0.009 * var(--tint)) var(--hue));
   --card-foreground: var(--foreground);
   --popover: var(--card);
   --popover-foreground: var(--foreground);
   --secondary: var(--muted);
   --secondary-foreground: var(--foreground);
-  --muted: oklch(0.962 0.002 357.8);
-  --muted-foreground: oklch(0.49 0.005 357.8);
-  --accent: oklch(0.912 0.005 357.8);
+  --muted: oklch(0.957 calc(0.009 * var(--tint)) var(--hue));
+  --muted-foreground: oklch(0.475 calc(0.012 * var(--tint)) var(--hue));
+  --accent: oklch(0.912 calc(0.014 * var(--tint)) var(--hue));
   --accent-foreground: var(--foreground);
   --destructive: oklch(0.52 0.19 27);
-  --border: oklch(0.902 0.003 357.8);
+  --border: oklch(0.893 calc(0.012 * var(--tint)) var(--hue));
   --input: var(--border);
-  --ring: var(--sakura-text);
-  --sakura-text: oklch(0.506 0.181 0.8);
+  --ring: var(--primary-text);
+  --primary-text: var(--primary);
+  --logo: oklch(0.9 0 0);
+  --logo-line: oklch(0.2 0 0);
   --tag-artist: oklch(0.49 0.133 48.1);
   --tag-character: oklch(0.489 0.113 153.1);
   --tag-copyright: oklch(0.5 0.186 303);
@@ -34,27 +36,58 @@
 
 .dark {
   color-scheme: dark;
-  --background: color-mix(in oklab, var(--sakura) 1%, #111111);
-  --foreground: oklch(0.945 0.002 357.8);
-  --card: oklch(0.222 0.002 357.8);
+  --primary: oklch(0.9 0 0);
+  --primary-foreground: oklch(0.2 0 0);
+  --background: oklch(0.18 calc(0.008 * var(--tint)) var(--hue));
+  --foreground: oklch(0.945 calc(0.008 * var(--tint)) var(--hue));
+  --card: oklch(0.228 calc(0.011 * var(--tint)) var(--hue));
   --card-foreground: var(--foreground);
   --popover: var(--card);
   --popover-foreground: var(--foreground);
   --secondary: var(--muted);
   --secondary-foreground: var(--foreground);
-  --muted: oklch(0.222 0.002 357.8);
-  --muted-foreground: oklch(0.72 0.004 357.8);
-  --accent: oklch(0.3 0.005 357.8);
+  --muted: oklch(0.228 calc(0.011 * var(--tint)) var(--hue));
+  --muted-foreground: oklch(0.735 calc(0.016 * var(--tint)) var(--hue));
+  --accent: oklch(0.3 calc(0.016 * var(--tint)) var(--hue));
   --accent-foreground: var(--foreground);
   --destructive: oklch(0.7 0.18 27);
-  --border: oklch(0.3 0.003 357.8);
+  --border: oklch(0.31 calc(0.013 * var(--tint)) var(--hue));
   --input: var(--border);
-  --ring: var(--sakura-text);
-  --sakura-text: oklch(0.773 0.148 357.8);
+  --ring: var(--primary-text);
   --tag-artist: oklch(0.791 0.132 49.2);
   --tag-character: oklch(0.798 0.129 156.1);
   --tag-copyright: oklch(0.798 0.131 306.8);
   --tag-general: oklch(0.793 0.106 254.5);
+}
+
+/* The default is sumi, without color. The other accents: data-accent on <html>. --tint: 1 gives the grays the --hue of the accent. */
+[data-accent] {
+  --tint: 1;
+  --primary-foreground: oklch(0.2 0.05 var(--hue));
+  --logo: var(--primary);
+  --logo-line: var(--primary-foreground);
+}
+
+[data-accent="sakura"] {
+  --hue: 357.8;
+  --primary: oklch(0.773 0.148 var(--hue));
+  --primary-text: oklch(0.506 0.181 0.8);
+}
+
+[data-accent="yamabuki"] {
+  --hue: 90;
+  --primary: oklch(0.83 0.15 var(--hue));
+  --primary-text: oklch(0.5 0.103 85);
+}
+
+[data-accent="asagi"] {
+  --hue: 205;
+  --primary: oklch(0.8 0.115 var(--hue));
+  --primary-text: oklch(0.49 0.084 210);
+}
+
+.dark[data-accent] {
+  --primary-text: var(--primary);
 }
 
 @theme inline {
@@ -91,9 +124,9 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-sakura: var(--sakura);
-  --color-sakura-foreground: var(--sakura-foreground);
-  --color-sakura-text: var(--sakura-text);
+  --color-primary-text: var(--primary-text);
+  --color-logo: var(--logo);
+  --color-logo-line: var(--logo-line);
   --color-tag-artist: var(--tag-artist);
   --color-tag-character: var(--tag-character);
   --color-tag-copyright: var(--tag-copyright);

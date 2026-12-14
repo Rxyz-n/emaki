@@ -48,7 +48,7 @@ export const buttonVariants = cva(
       {
         variant: "outline",
         tone: "default",
-        class: "border-sakura-text/40 text-sakura-text hover:bg-primary/10",
+        class: "border-primary-text/40 text-primary-text hover:bg-primary/10",
       },
       {
         variant: "outline",
@@ -64,7 +64,7 @@ export const buttonVariants = cva(
       {
         variant: "ghost",
         tone: "default",
-        class: "text-sakura-text hover:bg-primary/10",
+        class: "text-primary-text hover:bg-primary/10",
       },
       {
         variant: "ghost",
@@ -79,7 +79,7 @@ export const buttonVariants = cva(
       {
         variant: "link",
         tone: "default",
-        class: "text-sakura-text",
+        class: "text-primary-text",
       },
       {
         variant: "link",

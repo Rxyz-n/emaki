@@ -94,7 +94,7 @@ export function Ranking({ rating }: { rating: Rating }) {
         action={
           <Link
             href={homeHref({ tab: "top", period: "day" })}
-            className="rounded-md py-1.5 font-medium text-sakura-text hover:text-foreground active:opacity-70"
+            className="rounded-md py-1.5 font-medium text-primary-text hover:text-foreground active:opacity-70"
           >
             See all
           </Link>

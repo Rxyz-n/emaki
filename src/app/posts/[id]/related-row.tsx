@@ -58,7 +58,7 @@ export function RelatedRow({
                   href={`/posts/${post.id}`}
                   aria-label={postTitle(post)}
                   aria-current={isCurrent ? "page" : undefined}
-                  className="relative block size-20 overflow-hidden rounded-xl bg-card transition-opacity duration-150 hover:opacity-80 active:opacity-70 aria-[current]:ring-2 aria-[current]:ring-sakura-text aria-[current]:ring-offset-2 aria-[current]:ring-offset-background"
+                  className="relative block size-20 overflow-hidden rounded-xl bg-card transition-opacity duration-150 hover:opacity-80 active:opacity-70 aria-[current]:ring-2 aria-[current]:ring-primary-text aria-[current]:ring-offset-2 aria-[current]:ring-offset-background"
                 >
                   {post.thumbnailUrl && !(isCurrent && hideCurrent) && (
                     // unoptimized: SPEC says not to re-host images

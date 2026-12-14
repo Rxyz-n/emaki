@@ -4,6 +4,7 @@
 export {
   ArrowUpRight,
   Bookmark,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -15,6 +16,7 @@ export {
   Github,
   Home,
   Moon,
+  Palette,
   Play,
   Search,
   Squares,

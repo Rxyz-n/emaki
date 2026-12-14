@@ -37,7 +37,7 @@ export const badgeVariants = cva(
         variant: "outline",
         tone: "default",
         class:
-          "border-sakura-text/40 text-sakura-text [a&]:hover:bg-primary/10",
+          "border-primary-text/40 text-primary-text [a&]:hover:bg-primary/10",
       },
       {
         variant: "outline",
@@ -54,7 +54,7 @@ export const badgeVariants = cva(
       {
         variant: "ghost",
         tone: "default",
-        class: "text-sakura-text [a&]:hover:bg-primary/10",
+        class: "text-primary-text [a&]:hover:bg-primary/10",
       },
       {
         variant: "ghost",
@@ -69,7 +69,7 @@ export const badgeVariants = cva(
       {
         variant: "link",
         tone: "default",
-        class: "text-sakura-text",
+        class: "text-primary-text",
       },
       {
         variant: "link",

@@ -3,6 +3,7 @@ import { Be_Vietnam_Pro, JetBrains_Mono } from "next/font/google";
 
 import "./globals.css";
 
+import { AccentFavicon } from "@/components/widget/accent-favicon";
 import { Footer } from "@/layout/footer";
 import { Header } from "@/layout/header";
 import { themeScript } from "@/lib/theme";
@@ -43,6 +44,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: reloadScript }} />
       </head>
       <body>
+        <AccentFavicon />
         <QueryClientProvider>
           {/* `w-full`: flex items with `mx-auto` are otherwise only as wide as their content. */}
           <div className="flex min-h-dvh flex-col *:w-full">

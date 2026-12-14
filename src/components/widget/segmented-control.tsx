@@ -54,7 +54,7 @@ export function SegmentedControl<Value extends string>({
           <label
             key={option.value}
             style={{ gridColumnStart: index + 1 }}
-            className={`${segmentClass} h-8 cursor-pointer px-3 has-checked:text-sakura-text has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-disabled:pointer-events-none has-disabled:opacity-50`}
+            className={`${segmentClass} h-8 cursor-pointer px-3 has-checked:text-primary-text has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-disabled:pointer-events-none has-disabled:opacity-50`}
           >
             <input
               type="radio"
@@ -105,7 +105,7 @@ export function SegmentedLinks({
           prefetch={prefetch}
           aria-current={link.active ? "page" : undefined}
           style={{ gridColumnStart: index + 1 }}
-          className={`${segmentClass} h-10 px-5 aria-[current=page]:text-sakura-text`}
+          className={`${segmentClass} h-10 px-5 aria-[current=page]:text-primary-text`}
         >
           {link.label}
         </Link>

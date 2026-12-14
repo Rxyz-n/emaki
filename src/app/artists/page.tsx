@@ -90,7 +90,7 @@ async function ArtistList() {
                 />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-lg font-bold group-hover:text-sakura-text">
+                <span className="block truncate text-lg font-bold group-hover:text-primary-text">
                   {name}
                 </span>
                 {artist && artist.otherNames.length > 0 && (

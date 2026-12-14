@@ -1,10 +1,10 @@
-import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import logo from "@/assets/logo.svg";
+import { AccentPicker } from "@/components/widget/accent-picker";
 import { ThemeSwitcher } from "@/components/widget/theme-switcher";
 
+import { Logo } from "./logo";
 import { CurrentNavLinks, NavLinks } from "./nav-links";
 import { TagSearch } from "./tag-search";
 
@@ -16,17 +16,18 @@ export function Header() {
         href="/"
         className="flex items-center gap-2 justify-self-start rounded-lg text-lg font-bold"
       >
-        <Image src={logo} alt="" loading="eager" className="size-7" />
+        <Logo className="size-7" />
         <span className="max-[25.5rem]:sr-only">Emaki</span>
       </Link>
       {/* Phones and small tablets: the search box takes its own row under the logo, the links and the theme switcher. */}
       <div className="max-md:order-last max-md:col-span-2 md:mx-auto md:w-full md:max-w-[35rem]">
         <TagSearch />
       </div>
-      <div className="flex items-center gap-3 justify-self-end max-sm:gap-2">
+      <div className="flex items-center gap-3 justify-self-end max-sm:gap-2 max-[22rem]:gap-1">
         <Suspense fallback={<NavLinks />}>
           <CurrentNavLinks />
         </Suspense>
+        <AccentPicker />
         <ThemeSwitcher />
       </div>
     </header>

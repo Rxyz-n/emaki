@@ -198,7 +198,7 @@ export function AdvancedOptions({
             Advanced
           </span>
           {filtered && (
-            <span className="absolute top-0 right-0 size-2.5 rounded-full bg-sakura-text ring-2 ring-background">
+            <span className="absolute top-0 right-0 size-2.5 rounded-full bg-primary-text ring-2 ring-background">
               <span className="sr-only">, filters on</span>
             </span>
           )}

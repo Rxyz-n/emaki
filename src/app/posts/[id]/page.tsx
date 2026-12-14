@@ -77,7 +77,7 @@ function Commentary({
                   href={part.href}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-sakura-text underline-offset-[0.2em] hover:underline"
+                  className="text-primary-text underline underline-offset-[0.2em] hover:text-foreground"
                 >
                   {part.text}
                 </a>
@@ -122,7 +122,7 @@ function Information({ post }: { post: PostDetails }) {
             target="_blank"
             rel="noreferrer"
             title="View on Danbooru"
-            className="text-sakura-text underline-offset-[0.2em] hover:underline"
+            className="text-primary-text underline underline-offset-[0.2em] hover:text-foreground"
           >
             {post.id}
           </a>
