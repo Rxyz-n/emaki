@@ -14,7 +14,7 @@ import { HomeContent } from "./home-content";
 import { feedTab, parseHomeView } from "./view";
 
 export const metadata: Metadata = {
-  title: "Emaki | Anime art from Danbooru",
+  title: "Emaki | Anime image board",
   description:
     "Browse popular, new and top rated anime art by series, character and artist.",
 };

@@ -23,6 +23,8 @@ describe("GET /api/posts/[id]/blur", () => {
     vi.mocked(getPost)
       .mockReset()
       .mockResolvedValue({
+        width: 2000,
+        height: 3000,
         media: { previewUrl: "https://cdn.donmai.us/180x180/7.jpg" },
       } as PostDetails);
     // Black and white stripes, 10px each.
@@ -50,8 +52,19 @@ describe("GET /api/posts/[id]/blur", () => {
     );
     expect(response.headers.get("Content-Type")).toBe("image/jpeg");
     expect(response.headers.get("Cache-Control")).toContain("s-maxage=");
-    const image = sharp(await response.arrayBuffer());
-    expect(await image.metadata()).toMatchObject({ width: 1200, height: 630 });
+  });
+
+  it.each([
+    [2000, 3000, 800, 1200],
+    [3000, 2000, 1200, 800],
+    [100, 100, 1200, 1200],
+    [10, 20_000, 1, 1200],
+  ])("keeps the shape of a %i × %i post", async (width, height, ...size) => {
+    const post = await getPost(7);
+    vi.mocked(getPost).mockResolvedValue({ ...post!, width, height });
+    const image = sharp(await (await get("7")).arrayBuffer());
+    const metadata = await image.metadata();
+    expect([metadata.width, metadata.height]).toEqual(size);
   });
 
   it("leaves no details", async () => {

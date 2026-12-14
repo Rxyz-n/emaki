@@ -12,9 +12,10 @@ export async function GET(
     return Response.json({ error: "Invalid id" }, { status: 400 });
 
   try {
-    const media = (await getPost(Number(id)))?.media;
-    if (!media) return Response.json({ error: "No image" }, { status: 404 });
-    const preview = await fetch(media.previewUrl, {
+    const post = await getPost(Number(id));
+    if (!post?.media)
+      return Response.json({ error: "No image" }, { status: 404 });
+    const preview = await fetch(post.media.previewUrl, {
       // Cloudflare answers 403 to Node's default User-Agent.
       headers: { "User-Agent": "emaki/0.1" },
       signal: AbortSignal.timeout(10_000),
@@ -25,8 +26,11 @@ export async function GET(
     const tiny = await sharp(await preview.arrayBuffer())
       .resize(8, 8, { fit: "inside" })
       .toBuffer();
+    // The tiny image is too small to have the exact shape of the post.
+    const scale = 1200 / Math.max(post.width, post.height);
+    const sideOf = (side: number) => Math.max(Math.round(side * scale), 1);
     const blurred = await sharp(tiny)
-      .resize(1200, 630)
+      .resize(sideOf(post.width), sideOf(post.height), { fit: "fill" })
       .blur(20)
       .jpeg({ quality: 70 })
       .toBuffer();

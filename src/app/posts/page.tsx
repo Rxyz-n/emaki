@@ -20,7 +20,7 @@ import { getFeedPage, parsePage } from "@/services/posts";
 
 export const metadata: Metadata = {
   title: "Posts | Emaki",
-  description: "Popular, new and top rated anime art from Danbooru.",
+  description: "Popular, new and top rated anime art.",
 };
 
 type Props = Pick<PageProps<"/posts">, "searchParams">;

@@ -8,7 +8,7 @@ export function postMetadata(post: PostDetails): Metadata {
   const { media, tags } = post;
   const isNsfw = post.rating === "Questionable" || post.rating === "Explicit";
   const image = isNsfw
-    ? { url: `/api/posts/${post.id}/blur`, width: 1200, height: 630 }
+    ? `/api/posts/${post.id}/blur`
     : media?.type === "image"
       ? media.url
       : media?.posterUrl;

@@ -46,9 +46,7 @@ describe("postMetadata", () => {
     "previews only a blurred image and marks the page as adult when it is %s",
     (rating) => {
       const metadata = postMetadata({ ...post, rating });
-      expect(metadata.openGraph?.images).toEqual([
-        { url: "/api/posts/7/blur", width: 1200, height: 630 },
-      ]);
+      expect(metadata.openGraph?.images).toEqual(["/api/posts/7/blur"]);
       expect(JSON.stringify(metadata)).not.toMatch(/sample\.jpg|720\.webp/);
       expect(metadata.other).toEqual({ rating: "adult" });
     },
