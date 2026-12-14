@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useState } from "react";
+import { useState, useTransition } from "react";
 
 import { saveOptions } from "@/app/(home)/actions";
 import { homeHref, type HomeView, type Period } from "@/app/(home)/view";
@@ -153,6 +153,8 @@ export function AdvancedOptions({
   view?: HomeView;
 }) {
   const [open, setOpen] = useState(false);
+  // Not the `startTransition` of React itself: only this one shows the error page if saving fails.
+  const [, startTransition] = useTransition();
   const period = view?.period ?? defaults.period;
   const saved = { period, rating, type, layout, paging };
   const isTop = view?.tab === "top";
