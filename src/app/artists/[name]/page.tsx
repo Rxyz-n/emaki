@@ -183,7 +183,8 @@ export default function ArtistPage(props: Props) {
       <div className="relative">
         <Suspense
           fallback={
-            <div className={pageClass}>
+            // The height keeps the footer out of view until the page loads.
+            <div className={cn(pageClass, "min-h-dvh")}>
               <Skeleton className="h-7 w-52 rounded-full" />
               <div className={cn("mt-4", belowBannerClass)}>
                 <Skeleton className="h-8 w-56" />

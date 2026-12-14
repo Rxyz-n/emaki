@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { FeedPlaceholder } from "@/components/widget/feed-placeholder";
 import { FeedSection } from "@/components/widget/feed-section";
 import { getFilter, getLayout, getPaging } from "@/lib/advanced-config";
 import { linkPreview } from "@/lib/utils";
@@ -84,7 +85,13 @@ export default function PostsPage({ searchParams }: Props) {
         <h1 className="sr-only">Posts</h1>
         <Suspense
           fallback={
-            <Skeleton className="my-3 h-12 w-64 max-w-full rounded-full" />
+            <>
+              <Skeleton className="my-3 h-12 w-64 max-w-full rounded-full" />
+              {/* Also keeps the footer out of view until the posts load. The saved layout is not known yet. */}
+              <div className="pt-2">
+                <FeedPlaceholder layout="masonry" />
+              </div>
+            </>
           }
         >
           <PostsFeed searchParams={searchParams} />

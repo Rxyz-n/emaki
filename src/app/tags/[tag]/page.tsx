@@ -160,10 +160,11 @@ export default function TagPage(props: Props) {
       <div className="mx-auto max-w-[90rem] px-6 pt-5">
         <Suspense
           fallback={
-            <>
+            // The height keeps the footer out of view until the page loads.
+            <div className="min-h-dvh">
               <Skeleton className="mb-4 h-4 w-52" />
               <Skeleton className="h-8 w-56" />
-            </>
+            </div>
           }
         >
           <TagContent {...props} />

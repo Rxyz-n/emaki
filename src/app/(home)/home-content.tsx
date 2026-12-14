@@ -30,6 +30,9 @@ export function HomeContent({
     <>
       <TrendingTags />
 
+      {/* Keeps the footer out of view until the rest loads. */}
+      {!view && <div className="min-h-dvh" />}
+
       {/* The Top tab is the full ranking, so the preview would repeat it. */}
       {view && filter && view.tab !== "top" && (
         <Ranking rating={filter.rating} />
