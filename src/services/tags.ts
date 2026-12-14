@@ -94,7 +94,11 @@ export type TopTag = Pick<Tag, "name" | "postCount">;
 
 const categoryIds = { general: 0, copyright: 3, character: 4 };
 
-async function getMostUsedTags(category: TopTagCategory): Promise<TopTag[]> {
+/** The tags with the most posts, in every rating. `limit`: at most 1000. */
+export async function getMostUsedTags(
+  category: TopTagCategory,
+  limit: number,
+): Promise<TopTag[]> {
   "use cache";
   cacheLife("days");
 
@@ -104,7 +108,7 @@ async function getMostUsedTags(category: TopTagCategory): Promise<TopTag[]> {
       "search[category]": `${categoryIds[category]}`,
       "search[order]": "count",
       only: "name,post_count",
-      limit: "300",
+      limit: `${limit}`,
     }),
   );
   // An error is not cached, unlike an empty list, which would leave the page blank for a day.
@@ -145,7 +149,7 @@ export async function getTopTags(
 ): Promise<TopTag[]> {
   return category === "general" && rating !== "all"
     ? getGeneralTagsIn(rating)
-    : getMostUsedTags(category);
+    : getMostUsedTags(category, 300);
 }
 
 /** The tag with its wiki page, in one request for the tag page. Null if there is no such tag. */

@@ -120,6 +120,9 @@ export function pickUnseen<T extends { id: number }>(
   return posts.toSorted((a, b) => order(a) - order(b)).slice(0, count);
 }
 
+/** Without a slash at the end. */
+export const siteUrl = "https://emakii.vercel.app";
+
 /** For link previews. */
 export const openGraph = {
   siteName: "Emaki",

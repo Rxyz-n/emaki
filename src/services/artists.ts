@@ -96,3 +96,23 @@ export async function getArtists(
       postCount: artist.tag.post_count,
     }));
 }
+
+/** The names of the 1000 artists with the most posts. Not banned ones, whose pages are nearly empty. */
+export async function getMostUsedArtists(): Promise<string[]> {
+  "use cache";
+  cacheLife("days");
+
+  const artists = await api<{ name: string }[]>(
+    "/artists.json",
+    new URLSearchParams({
+      "search[order]": "post_count",
+      "search[is_banned]": "false",
+      "search[is_deleted]": "false",
+      only: "name",
+      limit: "1000",
+    }),
+  );
+  // An error is not cached, unlike an empty list, which would leave them out of the sitemap for a day.
+  if (artists.length === 0) throw new Error("Danbooru sent no artists");
+  return artists.map(({ name }) => name);
+}

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getArtist, getArtists } from "./artists";
+import { getArtist, getArtists, getMostUsedArtists } from "./artists";
 
 // cacheLife only works inside the Next.js runtime.
 vi.mock("next/cache", () => ({ cacheLife: vi.fn() }));
@@ -193,5 +193,28 @@ describe("getArtists", () => {
     );
     const artists = await getArtists(["sgr_jj", "wlop"]);
     expect(artists.map(({ name }) => name)).toEqual(["wlop"]);
+  });
+});
+
+describe("getMostUsedArtists", () => {
+  it("asks for the artists with the most posts, without banned and deleted ones", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json([{ name: "dairi" }, { name: "ebifurya" }]),
+    );
+
+    expect(await getMostUsedArtists()).toEqual(["dairi", "ebifurya"]);
+    const { searchParams } = new URL(String(fetchMock.mock.calls[0][0]));
+    expect(Object.fromEntries(searchParams)).toEqual({
+      "search[order]": "post_count",
+      "search[is_banned]": "false",
+      "search[is_deleted]": "false",
+      only: "name",
+      limit: "1000",
+    });
+  });
+
+  it("throws when Danbooru sends none", async () => {
+    fetchMock.mockResolvedValue(Response.json([]));
+    await expect(getMostUsedArtists()).rejects.toThrow();
   });
 });
