@@ -2,9 +2,10 @@ import "server-only";
 
 import { cacheLife } from "next/cache";
 
+import type { Rating } from "@/lib/advanced-config";
 import { dtextIntro } from "@/lib/utils";
 
-import { api, lastFullDay } from "./api";
+import { api, lastFullDay, ratingTags } from "./api";
 
 export type Tag = {
   name: string;
@@ -81,6 +82,64 @@ export async function getRelatedTags(tag: string): Promise<Tag[]> {
       category: categories[category],
       postCount: post_count,
     }));
+}
+
+export const topTagCategories = ["copyright", "character", "general"] as const;
+
+export type TopTagCategory = (typeof topTagCategories)[number];
+export type TopTag = Pick<Tag, "name" | "postCount">;
+
+const categoryIds = { general: 0, copyright: 3, character: 4 };
+
+async function getMostUsedTags(category: TopTagCategory): Promise<TopTag[]> {
+  "use cache";
+  cacheLife("days");
+
+  const tags = await api<{ name: string; post_count: number }[]>(
+    "/tags.json",
+    new URLSearchParams({
+      "search[category]": `${categoryIds[category]}`,
+      "search[order]": "count",
+      only: "name,post_count",
+      limit: "300",
+    }),
+  );
+  return tags.map(({ name, post_count }) => ({ name, postCount: post_count }));
+}
+
+async function getGeneralTagsIn(
+  rating: Exclude<Rating, "all">,
+): Promise<TopTag[]> {
+  "use cache";
+  cacheLife("days");
+
+  const { related_tags } = await api<{
+    related_tags: { tag: { name: string; post_count: number } }[];
+  }>(
+    "/related_tag.json",
+    new URLSearchParams({
+      query: ratingTags[rating],
+      category: "General",
+      limit: "300",
+    }),
+  );
+  // They come by how common they are in this rating, but the rows show the count in every rating.
+  return related_tags
+    .map(({ tag }) => ({ name: tag.name, postCount: tag.post_count }))
+    .toSorted((a, b) => b.postCount - a.postCount);
+}
+
+/**
+ * The 300 tags with the most posts, in every rating. Only general tags follow `rating`, because many of them are explicit.
+ * Not cached itself, so that the other categories are not cached once per rating.
+ */
+export async function getTopTags(
+  category: TopTagCategory,
+  rating: Rating,
+): Promise<TopTag[]> {
+  return category === "general" && rating !== "all"
+    ? getGeneralTagsIn(rating)
+    : getMostUsedTags(category);
 }
 
 /** The tag with its wiki page, in one request for the tag page. Null if there is no such tag. */

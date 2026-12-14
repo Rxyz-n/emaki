@@ -4,7 +4,7 @@ import { cacheLife } from "next/cache";
 
 import type { FeedPaging, PostFilter, Rating } from "@/lib/advanced-config";
 
-import { api, ApiError, lastFullDay } from "./api";
+import { api, ApiError, lastFullDay, ratingTags } from "./api";
 import { getPostCounts } from "./tags";
 
 export const feedTabs = [
@@ -148,9 +148,7 @@ const feedTags: Record<FeedTab, () => string> = {
   "top-all": () => "order:score",
 };
 
-// "Sensitive" posts (rating:s) are only in All: too much for Safe, too little for NSFW.
-const ratingTags = { all: "", safe: "rating:g", nsfw: "rating:q,e" };
-// The same, for posts that are already here.
+// Like `ratingTags`, for posts that are already here.
 const ratingLetters = { all: "gsqe", safe: "g", nsfw: "qe" };
 
 // GIFs and other animations count as images. Video is what needs a player.

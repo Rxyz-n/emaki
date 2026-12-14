@@ -6,6 +6,7 @@ import {
   getRelatedTags,
   getTagDescription,
   getTagSuggestions,
+  getTopTags,
   getTrendingTags,
 } from "./tags";
 
@@ -117,6 +118,57 @@ describe("getPostCounts", () => {
     expect(searchParams.get("search[name_comma]")).toBe("torii,no_such_tag");
     // Danbooru returns only 20 tags otherwise.
     expect(searchParams.get("limit")).toBe("2");
+  });
+});
+
+describe("getTopTags", () => {
+  it("asks for the 300 tags of a category with the most posts", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json([{ name: "original", post_count: 1646965 }]),
+    );
+    expect(await getTopTags("copyright", "safe")).toEqual([
+      { name: "original", postCount: 1646965 },
+    ]);
+    const { pathname, searchParams } = requestedUrl(0);
+    expect(pathname).toBe("/tags.json");
+    expect(searchParams.get("search[category]")).toBe("3");
+    expect(searchParams.get("search[order]")).toBe("count");
+    expect(searchParams.get("limit")).toBe("300");
+  });
+
+  it.each([
+    ["safe", "rating:g"],
+    ["nsfw", "rating:q,e"],
+  ] as const)(
+    "takes general tags from %s posts, sorted by their number of posts",
+    async (rating, query) => {
+      fetchMock.mockResolvedValue(
+        Response.json({
+          related_tags: [
+            { tag: { name: "smile", post_count: 4373169 } },
+            { tag: { name: "looking_at_viewer", post_count: 5179391 } },
+          ],
+        }),
+      );
+      expect(await getTopTags("general", rating)).toEqual([
+        { name: "looking_at_viewer", postCount: 5179391 },
+        { name: "smile", postCount: 4373169 },
+      ]);
+      expect(fetchMock).toHaveBeenCalledOnce();
+      const { pathname, searchParams } = requestedUrl(0);
+      expect(pathname).toBe("/related_tag.json");
+      expect(searchParams.get("query")).toBe(query);
+      expect(searchParams.get("category")).toBe("General");
+      expect(searchParams.get("limit")).toBe("300");
+    },
+  );
+
+  it("takes general tags of every rating like the other categories", async () => {
+    fetchMock.mockResolvedValue(Response.json([]));
+    await getTopTags("general", "all");
+    const { pathname, searchParams } = requestedUrl(0);
+    expect(pathname).toBe("/tags.json");
+    expect(searchParams.get("search[category]")).toBe("0");
   });
 });
 

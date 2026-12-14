@@ -14,12 +14,11 @@ import {
 } from "@/components/ui/breadcrumb";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ShowMoreRows } from "@/components/widget/show-more-rows";
 import { getFilter } from "@/lib/advanced-config";
 import { tagHref } from "@/lib/utils";
 import { getArtists } from "@/services/artists";
 import { getHotArtists } from "@/services/posts";
-
-import { ArtistRows } from "./artist-rows";
 
 export const metadata: Metadata = { title: "Artists | Emaki" };
 
@@ -60,7 +59,7 @@ async function ArtistList() {
   const artistOf = new Map(artists.map((artist) => [artist.name, artist]));
 
   return (
-    <ArtistRows className={listClass}>
+    <ShowMoreRows className={listClass}>
       {hotArtists.map(({ name, imageUrl, previewUrl }, index) => {
         const artist = artistOf.get(name);
         return (
@@ -114,7 +113,7 @@ async function ArtistList() {
           </li>
         );
       })}
-    </ArtistRows>
+    </ShowMoreRows>
   );
 }
 

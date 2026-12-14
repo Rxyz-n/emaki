@@ -76,15 +76,20 @@ export function SegmentedControl<Value extends string>({
   );
 }
 
-/** Looks like `SegmentedControl`, but the choice lives in the URL. For use on the page background. */
+/**
+ * Looks like `SegmentedControl`, but the choice lives in the URL. For use on the page background.
+ * `prefetch={false}`: don't load the data of the other links until they are opened.
+ */
 export function SegmentedLinks({
   label,
   links,
   scroll,
+  prefetch = true,
 }: {
   label: string;
   links: { label: string; href: string; active: boolean }[];
   scroll?: boolean;
+  prefetch?: boolean;
 }) {
   return (
     <nav
@@ -97,7 +102,7 @@ export function SegmentedLinks({
           key={link.label}
           href={link.href}
           scroll={scroll}
-          prefetch
+          prefetch={prefetch}
           aria-current={link.active ? "page" : undefined}
           style={{ gridColumnStart: index + 1 }}
           className={`${segmentClass} h-10 px-5 aria-[current=page]:text-sakura-text`}

@@ -14,6 +14,9 @@ export class ApiError extends Error {
   }
 }
 
+// "Sensitive" posts (rating:s) are only in All: too much for Safe, too little for NSFW.
+export const ratingTags = { all: "", safe: "rating:g", nsfw: "rating:q,e" };
+
 /** Calls the Danbooru API and throws an `ApiError` on an error status. */
 export async function api<T>(
   path: string,

@@ -93,8 +93,11 @@ async function TagContent({ params, searchParams }: Props) {
             </BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
-          {/* Not a link: there is no /tags page yet. */}
-          <BreadcrumbItem className="shrink-0">Tags</BreadcrumbItem>
+          <BreadcrumbItem className="shrink-0">
+            <BreadcrumbLink asChild>
+              <Link href="/tags">Tags</Link>
+            </BreadcrumbLink>
+          </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
             <BreadcrumbPage>#{tag}</BreadcrumbPage>

@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 const step = 30;
 
 /** Shows the first 30 rows, with a button that adds 30 more until all are there. */
-export function ArtistRows({
+export function ShowMoreRows({
   className,
   children: rows,
 }: {
