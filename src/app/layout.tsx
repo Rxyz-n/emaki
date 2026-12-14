@@ -6,7 +6,7 @@ import "./globals.css";
 import { Footer } from "@/layout/footer";
 import { Header } from "@/layout/header";
 import { themeScript } from "@/lib/theme";
-import { reloadScript } from "@/lib/utils";
+import { openGraph, reloadScript } from "@/lib/utils";
 import { QueryClientProvider } from "@/providers/query-client-provider";
 
 const beVietnamPro = Be_Vietnam_Pro({
@@ -22,8 +22,12 @@ const jetBrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://emakii.vercel.app"),
   title: "Emaki",
   description: "Anime image board powered by Danbooru",
+  // The page's own path, without `?tab=` and `?page=`.
+  alternates: { canonical: "./" },
+  openGraph,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

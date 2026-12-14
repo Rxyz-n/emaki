@@ -23,7 +23,10 @@ import {
   type TopTagCategory,
 } from "@/services/tags";
 
-export const metadata: Metadata = { title: "Tags | Emaki" };
+export const metadata: Metadata = {
+  title: "Tags | Emaki",
+  description: "The series, characters and themes with the most anime art.",
+};
 
 const labels = {
   copyright: "Copyright",

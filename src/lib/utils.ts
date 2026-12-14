@@ -119,6 +119,14 @@ export function pickUnseen<T extends { id: number }>(
   return posts.toSorted((a, b) => order(a) - order(b)).slice(0, count);
 }
 
+/** For link previews. A page that sets its own `openGraph` replaces all of it, so it has to include this. */
+export const openGraph = {
+  siteName: "Emaki",
+  type: "website",
+  // The page's own path.
+  url: "./",
+} as const;
+
 /** Danbooru posts have no title of their own. */
 export function postTitle(post: { copyright: string; artist: string }) {
   return `${post.copyright} artwork by ${post.artist}`.trim();

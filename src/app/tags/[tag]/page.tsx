@@ -48,7 +48,13 @@ async function getTag(params: Props["params"]) {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return { title: `#${await getTag(params)} | Emaki` };
+  const tag = await getTag(params);
+  // `Description` logs the error.
+  const description = await getTagDescription(tag).catch(() => "");
+  return {
+    title: `#${tag} | Emaki`,
+    description: description || `Anime art of ${tag.replaceAll("_", " ")}.`,
+  };
 }
 
 /** Hidden if the tag has no description or it can't be loaded. */

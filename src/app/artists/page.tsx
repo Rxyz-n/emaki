@@ -20,7 +20,10 @@ import { tagHref } from "@/lib/utils";
 import { getArtists } from "@/services/artists";
 import { getHotArtists } from "@/services/posts";
 
-export const metadata: Metadata = { title: "Artists | Emaki" };
+export const metadata: Metadata = {
+  title: "Artists | Emaki",
+  description: "The artists behind the anime art that is popular right now.",
+};
 
 const listClass = "grid gap-x-12 min-[54rem]:grid-cols-2";
 // No line under the last row, which has two artists when there are two columns.

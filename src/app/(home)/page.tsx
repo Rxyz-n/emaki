@@ -13,7 +13,11 @@ import { getFeedPage, parsePage } from "@/services/posts";
 import { HomeContent } from "./home-content";
 import { feedTab, parseHomeView } from "./view";
 
-export const metadata: Metadata = { title: "Emaki" };
+export const metadata: Metadata = {
+  title: "Emaki | Anime art from Danbooru",
+  description:
+    "Browse popular, new and top rated anime art by series, character and artist.",
+};
 
 async function getFirstPage(
   searchParams: PageProps<"/">["searchParams"],

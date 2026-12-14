@@ -46,7 +46,12 @@ async function findArtist(
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return { title: `${(await findArtist(params)).name} | Emaki` };
+  const { name, otherNames = [] } = await findArtist(params);
+  const aka = otherNames.slice(0, 4).join(", ");
+  return {
+    title: `${name} | Emaki`,
+    description: `Anime art by ${name}${aka && `, also known as ${aka}`}.`,
+  };
 }
 
 async function ArtistContent({ params, searchParams }: Props) {

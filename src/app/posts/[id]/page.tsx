@@ -33,6 +33,7 @@ import {
 
 import { ClampedText } from "./clamped-text";
 import { MediaColumn } from "./media-column";
+import { postMetadata } from "./metadata";
 import { MoreLikeThis } from "./more-like-this";
 import { StickyDetails } from "./sticky-details";
 import { TagGroup } from "./tag-group";
@@ -50,7 +51,7 @@ async function findPost(params: Props["params"]) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // The page itself shows the error.
   const post = await findPost(params).catch(() => null);
-  return { title: post ? `${postTitle(post)} | Emaki` : "Emaki" };
+  return post ? postMetadata(post) : { title: "Emaki" };
 }
 
 function Commentary({
