@@ -225,3 +225,27 @@ export function parseDtext(dtext: string): DtextPart[] {
   if (end < text.length) parts.push(text.slice(end));
   return parts;
 }
+
+// Runs as an inline script, so it cannot use anything from outside itself.
+function startReloadAtTop() {
+  const restore = (mode: ScrollRestoration) => {
+    history.scrollRestoration = mode;
+  };
+  // Set while leaving: after a reload, Chrome decides before any script of the new page runs.
+  addEventListener("pagehide", () => restore("manual"));
+  // Everything else still needs the position, such as Back from a post. Any earlier, and Chrome would
+  // restore it after all, unless people have already scrolled. masonic's list sends scroll events of its own.
+  addEventListener("pageshow", () => setTimeout(restore, 0, "auto"));
+  addEventListener("scroll", (event) => event.isTrusted && restore("auto"));
+
+  const [load] = performance.getEntriesByType(
+    "navigation",
+  ) as PerformanceNavigationTiming[];
+  if (load?.type !== "reload") restore("auto");
+  // `#feed` would scroll too.
+  else if (location.hash)
+    history.replaceState(null, "", location.pathname + location.search);
+}
+
+/** For a `<script>` in `<head>`: after a reload the page starts at the top, not where it was. */
+export const reloadScript = `(${startReloadAtTop})()`;

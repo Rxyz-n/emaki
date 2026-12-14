@@ -124,7 +124,8 @@ export function Feed({
         onNearEnd={loadMore}
         hideArtist={hideArtist}
       />
-      <div role="status" className="sr-only">
+      {/* No scroll anchoring: the browser would keep this in view as posts load above it, and so load more and more. */}
+      <div role="status" className="sr-only [overflow-anchor:none]">
         {isFetchingNextPage && "Loading more posts"}
       </div>
       {isError && !isFetching && (

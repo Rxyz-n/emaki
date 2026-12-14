@@ -6,6 +6,7 @@ import "./globals.css";
 import { Footer } from "@/layout/footer";
 import { Header } from "@/layout/header";
 import { themeScript } from "@/lib/theme";
+import { reloadScript } from "@/lib/utils";
 import { QueryClientProvider } from "@/providers/query-client-provider";
 
 const beVietnamPro = Be_Vietnam_Pro({
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: reloadScript }} />
       </head>
       <body>
         <QueryClientProvider>
