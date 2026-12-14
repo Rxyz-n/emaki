@@ -72,9 +72,19 @@ describe("getTrendingTags", () => {
 
   it("asks for the last full day in New York", async () => {
     vi.useFakeTimers({ now: new Date("2026-12-12T03:00:00Z") });
-    fetchMock.mockImplementation(async () => Response.json([]));
+    fetchMock
+      .mockResolvedValueOnce(Response.json([["touhou", 600]]))
+      .mockResolvedValueOnce(
+        Response.json([{ name: "touhou", category: 3, post_count: 2 }]),
+      );
     await getTrendingTags();
     expect(requestedUrl(0).searchParams.get("date")).toBe("2026-12-10");
+  });
+
+  // Otherwise the empty list is cached, and the row stays blank for an hour.
+  it("fails when Danbooru sends no searches", async () => {
+    fetchMock.mockImplementation(async () => Response.json([]));
+    await expect(getTrendingTags()).rejects.toThrow("no tags");
   });
 });
 

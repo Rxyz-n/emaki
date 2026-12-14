@@ -272,6 +272,12 @@ describe("getFeedPage", () => {
     expect((await getFeedPage("new", "b1", safe)).nextPage).toBeNull();
   });
 
+  it("ends numbered feeds at page 1000, the last one Danbooru has", async () => {
+    fetchMock.mockImplementation(async () => Response.json([apiPost(9)]));
+    expect((await getFeedPage("hot", "999", safe)).nextPage).toBe("1000");
+    expect((await getFeedPage("hot", "1000", safe)).nextPage).toBeNull();
+  });
+
   it("throws when Danbooru answers with an error", async () => {
     fetchMock.mockResolvedValue(new Response("blocked", { status: 403 }));
     await expect(getFeedPage("hot", null, safe)).rejects.toThrow("403");
@@ -294,7 +300,7 @@ describe("getDailyRanking", () => {
 
   it("filters by rating", async () => {
     vi.setSystemTime("2026-12-12T13:00:00Z");
-    fetchMock.mockResolvedValue(Response.json([]));
+    fetchMock.mockResolvedValue(Response.json([apiPost(7)]));
     await getDailyRanking("nsfw");
     expect(requestedParams().get("tags")).toBe(
       "order:score rating:q,e date:2026-12-11",
@@ -304,9 +310,30 @@ describe("getDailyRanking", () => {
   it("uses Danbooru's time zone, not UTC", async () => {
     // Still 11 December in New York.
     vi.setSystemTime("2026-12-12T04:59:00Z");
-    fetchMock.mockResolvedValue(Response.json([]));
+    fetchMock.mockResolvedValue(Response.json([apiPost(7)]));
     await getDailyRanking("safe");
     expect(requestedParams().get("tags")).toContain("date:2026-12-10");
+  });
+
+  it.each([
+    // 00:30 on 15 March. The clock went forward on the 14th, a day of 23 hours.
+    ["2027-03-15T04:30:00Z", "2027-03-14"],
+    // 23:30 on 7 November. The clock went back that day, a day of 25 hours.
+    ["2027-11-08T04:30:00Z", "2027-11-06"],
+  ])(
+    "finds yesterday when New York changes its clock (%s)",
+    async (now, day) => {
+      vi.setSystemTime(now);
+      fetchMock.mockResolvedValue(Response.json([apiPost(7)]));
+      await getDailyRanking("safe");
+      expect(requestedParams().get("tags")).toContain(`date:${day}`);
+    },
+  );
+
+  // Otherwise the empty list is cached, and the ranking stays blank for an hour.
+  it("fails when Danbooru sends no posts", async () => {
+    fetchMock.mockResolvedValue(Response.json([]));
+    await expect(getDailyRanking("safe")).rejects.toThrow("no posts");
   });
 });
 

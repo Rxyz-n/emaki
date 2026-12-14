@@ -34,8 +34,11 @@ export async function api<T>(
 /** Yesterday as YYYY-MM-DD. The current day starts out empty. */
 export function lastFullDay(): string {
   // Danbooru's days follow New York time. en-CA formats dates as YYYY-MM-DD.
-  const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
-  return yesterday.toLocaleDateString("en-CA", {
+  const today = new Date().toLocaleDateString("en-CA", {
     timeZone: "America/New_York",
   });
+  // Not 24 hours ago: when the clock changes, a day there has 23 or 25 hours.
+  const yesterday = new Date(today);
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+  return yesterday.toISOString().slice(0, 10);
 }

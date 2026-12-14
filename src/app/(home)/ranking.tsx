@@ -37,12 +37,6 @@ async function RankingList({ rating }: { rating: Rating }) {
   });
 
   if (!posts) return <LoadError message="Couldn’t load posts." />;
-  if (!posts.length)
-    return (
-      <p role="status" className="py-8 text-center text-muted-foreground">
-        No posts yet.
-      </p>
-    );
 
   return (
     <ol className={rowClass}>

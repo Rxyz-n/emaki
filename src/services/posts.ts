@@ -268,7 +268,11 @@ export async function getFeedPage(
 
   const last = posts.at(-1);
   const nextPage = tab === "new" ? `b${last?.id}` : `${Number(page ?? 1) + 1}`;
-  return { posts: posts.flatMap(toPost), nextPage: last ? nextPage : null };
+  const isLastPage = !last || (tab !== "new" && Number(page) >= maxPage);
+  return {
+    posts: posts.flatMap(toPost),
+    nextPage: isLastPage ? null : nextPage,
+  };
 }
 
 export type Banner = {
@@ -342,8 +346,10 @@ export async function getDailyRanking(rating: Rating): Promise<Post[]> {
       .join(" "),
     limit: "10",
   });
-  const posts = await api<ApiPost[]>("/posts.json", params);
-  return posts.flatMap(toPost);
+  const posts = (await api<ApiPost[]>("/posts.json", params)).flatMap(toPost);
+  // An error is not cached, unlike an empty list, which would leave the ranking blank for an hour.
+  if (posts.length === 0) throw new Error("Danbooru sent no posts");
+  return posts;
 }
 
 function toRelated(post: ApiPost): RelatedPost {

@@ -47,13 +47,16 @@ export async function getTrendingTags(): Promise<Tag[]> {
     }),
   );
   const tagOf = new Map(tags.map((tag) => [tag.name, tag]));
-  return names
+  const trending = names
     .flatMap((name) => {
       const tag = tagOf.get(name);
       const category = tag && categories[tag.category];
       return category ? [{ name, category, postCount: tag.post_count }] : [];
     })
     .slice(0, 20);
+  // An error is not cached, unlike an empty list, which would leave the row blank for an hour.
+  if (trending.length === 0) throw new Error("Danbooru sent no tags");
+  return trending;
 }
 
 /** Up to 30 series and characters that are often on the same posts as this tag, closest first. */
