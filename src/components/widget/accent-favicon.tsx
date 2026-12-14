@@ -9,16 +9,21 @@ export function AccentFavicon() {
     let svg = "";
 
     async function recolor() {
-      const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-      if (!link) return;
-      svg ||= await (await fetch(link.href)).text();
+      // A background tab gets a second <link> when it is first shown: React looks
+      // for the old `href`, which is gone. The browser uses the last one.
+      const links =
+        document.querySelectorAll<HTMLLinkElement>('link[rel="icon"]');
+      if (!links.length) return;
+      svg ||= await (await fetch(links[0].href)).text();
 
       const style = getComputedStyle(root);
       // The pink hair and the dark lines of icon.svg.
       const colored = svg
         .replaceAll("#FF8AB5", style.getPropertyValue("--logo"))
         .replaceAll("#270B16", style.getPropertyValue("--logo-line"));
-      link.href = `data:image/svg+xml,${encodeURIComponent(colored)}`;
+      for (const link of links) {
+        link.href = `data:image/svg+xml,${encodeURIComponent(colored)}`;
+      }
     }
 
     recolor();
