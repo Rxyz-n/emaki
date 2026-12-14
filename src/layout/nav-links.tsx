@@ -9,7 +9,6 @@ const links = [
   { label: "Posts", href: "/posts" },
   { label: "Tags", href: "/tags" },
   { label: "Artists", href: "/artists" },
-  { label: "Pools", href: "/pools" },
 ];
 
 /** Without `pathname` no link is marked as the current page, for the Suspense fallback. */
