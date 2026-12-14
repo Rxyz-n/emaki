@@ -15,7 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import type { Post } from "@/services/posts";
 
-import { FeedPlaceholder } from "./feed-placeholder";
+import { MasonryPlaceholder } from "./feed-placeholder";
 import { PostCard } from "./post-card";
 
 type MasonryCell = ReactElement<{
@@ -106,7 +106,7 @@ export function PostMasonry({
     return () => cancelAnimationFrame(frame);
   }, []);
 
-  if (isPhone === null) return <FeedPlaceholder layout="masonry" />;
+  if (isPhone === null) return <MasonryPlaceholder posts={posts} />;
 
   return (
     <LoadingMore value={loadingMore}>
