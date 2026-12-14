@@ -392,7 +392,7 @@ describe("getHotArtists", () => {
     apiPost(id, { tag_string_artist: artists, ...fields });
 
   it("asks once, for the first 200 posts of Hot in this rating", async () => {
-    fetchMock.mockResolvedValue(Response.json([]));
+    fetchMock.mockResolvedValue(Response.json([by(1, "wlop")]));
     await getHotArtists("nsfw");
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(requestedParams().get("tags")).toBe("order:rank rating:q,e");
@@ -442,6 +442,12 @@ describe("getHotArtists", () => {
       ),
     );
     expect(await getHotArtists("safe")).toHaveLength(200);
+  });
+
+  // Otherwise the empty list is cached, and the page stays blank for an hour.
+  it("fails when Danbooru sends no posts", async () => {
+    fetchMock.mockResolvedValue(Response.json([]));
+    await expect(getHotArtists("safe")).rejects.toThrow("no artists");
   });
 });
 

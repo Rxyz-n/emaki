@@ -104,6 +104,8 @@ async function getMostUsedTags(category: TopTagCategory): Promise<TopTag[]> {
       limit: "300",
     }),
   );
+  // An error is not cached, unlike an empty list, which would leave the page blank for a day.
+  if (tags.length === 0) throw new Error("Danbooru sent no tags");
   return tags.map(({ name, post_count }) => ({ name, postCount: post_count }));
 }
 
@@ -123,6 +125,7 @@ async function getGeneralTagsIn(
       limit: "300",
     }),
   );
+  if (related_tags.length === 0) throw new Error("Danbooru sent no tags");
   // They come by how common they are in this rating, but the rows show the count in every rating.
   return related_tags
     .map(({ tag }) => ({ name: tag.name, postCount: tag.post_count }))

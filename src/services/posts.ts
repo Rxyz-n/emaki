@@ -390,6 +390,8 @@ export async function getHotArtists(rating: Rating): Promise<HotArtist[]> {
       previewUrl: card.previewUrl,
     });
   }
+  // An error is not cached, unlike an empty list, which would leave the page blank for an hour.
+  if (artists.size === 0) throw new Error("Danbooru sent no artists");
   return [...artists.values()];
 }
 

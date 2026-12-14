@@ -60,7 +60,7 @@ async function TagList({ category }: { category: TopTagCategory }) {
   const tags = await getTopTags(category, rating);
 
   return (
-    <ShowMoreRows className={listClass}>
+    <ShowMoreRows name={`tags-${category}`} className={listClass}>
       {tags.map(({ name, postCount }, index) => (
         <li key={name} className={`min-w-0 ${lineClass}`}>
           <Link
@@ -107,7 +107,7 @@ async function TagTabs({
           prefetch={false}
         />
       </div>
-      {/* key: each tab starts with its own placeholder and its first 30 tags. */}
+      {/* key: each tab starts with its own placeholder. */}
       <Suspense key={category} fallback={<TagListPlaceholder />}>
         <TagList category={category} />
       </Suspense>

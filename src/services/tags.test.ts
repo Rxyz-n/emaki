@@ -164,12 +164,47 @@ describe("getTopTags", () => {
   );
 
   it("takes general tags of every rating like the other categories", async () => {
-    fetchMock.mockResolvedValue(Response.json([]));
+    fetchMock.mockResolvedValue(
+      Response.json([{ name: "1girl", post_count: 8796957 }]),
+    );
     await getTopTags("general", "all");
     const { pathname, searchParams } = requestedUrl(0);
     expect(pathname).toBe("/tags.json");
     expect(searchParams.get("search[category]")).toBe("0");
   });
+
+  it("asks for character tags on the Character tab", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json([{ name: "hatsune_miku", post_count: 151180 }]),
+    );
+    expect(await getTopTags("character", "nsfw")).toEqual([
+      { name: "hatsune_miku", postCount: 151180 },
+    ]);
+    const { pathname, searchParams } = requestedUrl(0);
+    expect(pathname).toBe("/tags.json");
+    expect(searchParams.get("search[category]")).toBe("4");
+  });
+
+  // The page then shows the error screen with "Try again", not an empty list.
+  it.each(["copyright", "general"] as const)(
+    "fails when Danbooru can't send the %s tags",
+    async (category) => {
+      fetchMock.mockResolvedValue(new Response("", { status: 500 }));
+      await expect(getTopTags(category, "safe")).rejects.toThrow("500");
+    },
+  );
+
+  // Otherwise the empty list is cached, and the page stays blank for a day.
+  it.each([
+    ["copyright", []],
+    ["general", { related_tags: [] }],
+  ] as const)(
+    "fails when Danbooru sends no %s tags",
+    async (category, body) => {
+      fetchMock.mockResolvedValue(Response.json(body));
+      await expect(getTopTags(category, "safe")).rejects.toThrow("no tags");
+    },
+  );
 });
 
 describe("getTagDescription", () => {
