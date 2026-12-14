@@ -1,5 +1,10 @@
 import "server-only";
 
+import { setDefaultAutoSelectFamilyAttemptTimeout } from "node:net";
+
+// Node gives up on an address after 250 ms, too short for slow networks.
+setDefaultAutoSelectFamilyAttemptTimeout(3000);
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
