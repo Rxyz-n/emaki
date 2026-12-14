@@ -83,20 +83,31 @@ export async function getRelatedTags(tag: string): Promise<Tag[]> {
     }));
 }
 
-/** How many posts have this tag, in every rating. Null if there is no such tag. Old names of a tag exist, with 0 posts. */
-export async function getPostCount(tag: string): Promise<number | null> {
+/** The tag with its wiki page, in one request for the tag page. Null if there is no such tag. */
+async function getTag(tag: string) {
   "use cache";
   cacheLife("hours");
 
-  const tags = await api<{ post_count: number }[]>(
+  const tags = await api<
+    {
+      post_count: number;
+      /** Missing if the tag has no wiki page. */
+      wiki_page?: { body: string; is_deleted: boolean };
+    }[]
+  >(
     "/tags.json",
     new URLSearchParams({
       // Unlike the search for posts, this one does not ignore case.
       "search[name]": tag.toLowerCase(),
-      only: "post_count",
+      only: "post_count,wiki_page[body,is_deleted]",
     }),
   );
-  return tags[0]?.post_count ?? null;
+  return tags.at(0) ?? null;
+}
+
+/** How many posts have this tag, in every rating. Null if there is no such tag. Old names of a tag exist, with 0 posts. */
+export async function getPostCount(tag: string): Promise<number | null> {
+  return (await getTag(tag))?.post_count ?? null;
 }
 
 /** Like `getPostCount`, for many tags at once. Tags that do not exist are left out. */
@@ -119,14 +130,7 @@ export async function getPostCounts(
 
 /** The start of the tag's wiki page on Danbooru, in English. Empty if there is none. */
 export async function getTagDescription(tag: string): Promise<string> {
-  "use cache";
-  cacheLife("days");
-
-  const pages = await api<{ body: string; is_deleted: boolean }[]>(
-    "/wiki_pages.json",
-    new URLSearchParams({ "search[title]": tag, only: "body,is_deleted" }),
-  );
-  const page = pages.at(0);
+  const page = (await getTag(tag))?.wiki_page;
   return page && !page.is_deleted ? dtextIntro(page.body) : "";
 }
 

@@ -124,22 +124,36 @@ describe("getTagDescription", () => {
   it("returns the start of the tag's wiki page as plain text", async () => {
     fetchMock.mockResolvedValue(
       Response.json([
-        { body: "A game by [[Type-Moon]].\r\n\r\nMore.", is_deleted: false },
+        {
+          post_count: 151125,
+          wiki_page: {
+            body: "A game by [[Type-Moon]].\r\n\r\nMore.",
+            is_deleted: false,
+          },
+        },
       ]),
     );
     expect(await getTagDescription("fate/grand_order")).toBe(
       "A game by Type-Moon.",
     );
-    expect(requestedUrl(0).searchParams.get("search[title]")).toBe(
-      "fate/grand_order",
+    const { pathname, searchParams } = requestedUrl(0);
+    // The same request as the post count.
+    expect(pathname).toBe("/tags.json");
+    expect(searchParams.get("search[name]")).toBe("fate/grand_order");
+    expect(searchParams.get("only")).toBe(
+      "post_count,wiki_page[body,is_deleted]",
     );
   });
 
-  it("is empty without a wiki page, or with a deleted one", async () => {
+  it("is empty without a tag, without a wiki page, or with a deleted one", async () => {
     fetchMock.mockResolvedValueOnce(Response.json([]));
+    expect(await getTagDescription("no_such_tag")).toBe("");
+    fetchMock.mockResolvedValueOnce(Response.json([{ post_count: 476 }]));
     expect(await getTagDescription("weizhi")).toBe("");
     fetchMock.mockResolvedValueOnce(
-      Response.json([{ body: "Artist.", is_deleted: true }]),
+      Response.json([
+        { post_count: 3, wiki_page: { body: "Artist.", is_deleted: true } },
+      ]),
     );
     expect(await getTagDescription("ojipon")).toBe("");
   });
