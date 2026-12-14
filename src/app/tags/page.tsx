@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { FadeSuspense, PageFade } from "@/components/widget/page-fade";
 import { SegmentedLinks } from "@/components/widget/segmented-control";
 import { ShowMoreRows } from "@/components/widget/show-more-rows";
 import { getFilter } from "@/lib/advanced-config";
@@ -124,7 +125,7 @@ async function TagTabs({
 
 export default function TagsPage({ searchParams }: PageProps<"/tags">) {
   return (
-    <>
+    <PageFade>
       {/* Right under the header, like on the page of a tag. */}
       <Separator />
       <div className="mx-auto max-w-[90rem] px-6 pt-5 pb-24">
@@ -148,7 +149,7 @@ export default function TagsPage({ searchParams }: PageProps<"/tags">) {
           <p className="mt-1 mb-5 text-muted-foreground">
             The tags with the most posts
           </p>
-          <Suspense
+          <FadeSuspense
             fallback={
               <>
                 <Skeleton className="mb-5 h-12 w-83 max-w-full rounded-full" />
@@ -157,9 +158,9 @@ export default function TagsPage({ searchParams }: PageProps<"/tags">) {
             }
           >
             <TagTabs searchParams={searchParams} />
-          </Suspense>
+          </FadeSuspense>
         </main>
       </div>
-    </>
+    </PageFade>
   );
 }

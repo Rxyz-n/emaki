@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { Suspense } from "react";
 
 import { Home } from "@/components/icons";
 import {
@@ -14,6 +13,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { FadeSuspense, PageFade } from "@/components/widget/page-fade";
 import { ShowMoreRows } from "@/components/widget/show-more-rows";
 import { getFilter } from "@/lib/advanced-config";
 import { linkPreview, tagHref } from "@/lib/utils";
@@ -125,7 +125,7 @@ async function ArtistList() {
 
 export default function ArtistsPage() {
   return (
-    <>
+    <PageFade>
       {/* Right under the header, like on tag pages. */}
       <Separator />
       <div className="mx-auto max-w-[90rem] px-6 pt-5 pb-24">
@@ -149,11 +149,11 @@ export default function ArtistsPage() {
           <p className="mt-1 mb-5 text-muted-foreground">
             Behind the posts that are hot right now
           </p>
-          <Suspense fallback={<ArtistListPlaceholder />}>
+          <FadeSuspense fallback={<ArtistListPlaceholder />}>
             <ArtistList />
-          </Suspense>
+          </FadeSuspense>
         </main>
       </div>
-    </>
+    </PageFade>
   );
 }

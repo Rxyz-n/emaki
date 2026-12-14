@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Fragment, Suspense } from "react";
+import { Fragment } from "react";
 
 import { ArrowUpRight, Download, Home } from "@/components/icons";
 import {
@@ -15,6 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { FadeSuspense, PageFade } from "@/components/widget/page-fade";
 import { getFilter, getLayout } from "@/lib/advanced-config";
 import {
   cn,
@@ -294,14 +295,14 @@ function PostPlaceholder() {
 
 export default function PostPage({ params }: Props) {
   return (
-    <>
+    <PageFade>
       {/* Right under the header, like on tag pages. */}
       <Separator />
       <div className="mx-auto max-w-[90rem] px-6 pt-5 pb-24">
-        <Suspense fallback={<PostPlaceholder />}>
+        <FadeSuspense fallback={<PostPlaceholder />}>
           <PostContent params={params} />
-        </Suspense>
+        </FadeSuspense>
       </div>
-    </>
+    </PageFade>
   );
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 
+import { FadeSuspense, PageFade } from "@/components/widget/page-fade";
 import {
   getFilter,
   getLayout,
@@ -52,21 +52,23 @@ export default function Home({ searchParams }: PageProps<"/">) {
   const filter = getFilter();
   const paging = getPaging();
   return (
-    <div className="mx-auto max-w-[90rem] px-6">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: websiteJsonLd }}
-      />
-      <h1 className="sr-only">Emaki</h1>
-      <Suspense fallback={<HomeContent />}>
-        <HomeContent
-          searchParams={searchParams}
-          filter={filter}
-          layout={getLayout()}
-          paging={paging}
-          firstPage={getFirstPage(searchParams, filter, paging)}
+    <PageFade>
+      <div className="mx-auto max-w-[90rem] px-6">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: websiteJsonLd }}
         />
-      </Suspense>
-    </div>
+        <h1 className="sr-only">Emaki</h1>
+        <FadeSuspense fallback={<HomeContent />}>
+          <HomeContent
+            searchParams={searchParams}
+            filter={filter}
+            layout={getLayout()}
+            paging={paging}
+            firstPage={getFirstPage(searchParams, filter, paging)}
+          />
+        </FadeSuspense>
+      </div>
+    </PageFade>
   );
 }

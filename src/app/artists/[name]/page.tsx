@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FeedSection } from "@/components/widget/feed-section";
+import { FadeSuspense, PageFade } from "@/components/widget/page-fade";
 import { PostCount } from "@/components/widget/post-count";
 import { getFilter, getLayout, getPaging } from "@/lib/advanced-config";
 import { cn, decodeTag, linkPreview, tagHref } from "@/lib/utils";
@@ -176,11 +177,11 @@ async function ArtistContent({ params, searchParams }: Props) {
 
 export default function ArtistPage(props: Props) {
   return (
-    <>
+    <PageFade>
       {/* Right under the header, like on tag pages. */}
       <Separator />
       <div className="relative">
-        <Suspense
+        <FadeSuspense
           fallback={
             // The height keeps the footer out of view until the page loads.
             <div className={cn(pageClass, "min-h-dvh")}>
@@ -193,8 +194,8 @@ export default function ArtistPage(props: Props) {
           }
         >
           <ArtistContent {...props} />
-        </Suspense>
+        </FadeSuspense>
       </div>
-    </>
+    </PageFade>
   );
 }

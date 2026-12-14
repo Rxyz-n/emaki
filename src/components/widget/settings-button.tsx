@@ -150,7 +150,8 @@ export function SettingsButton({ saved }: { saved: Options }) {
           size="icon"
           aria-label="Settings"
           title="Settings"
-          className="fixed bottom-3 left-3 z-20 bg-card shadow-lg"
+          // The name keeps it above a fading page (see page-fade.tsx). Not while the dialog is open: it would be above that too when the theme changes.
+          className="fixed bottom-3 left-3 z-20 bg-card shadow-lg data-[state=closed]:[view-transition-name:settings]"
         >
           <Settings animated={false} />
         </Button>

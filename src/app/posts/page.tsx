@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 
 import { feedTab, homeLinks, parseHomeView } from "@/app/(home)/view";
 import { Home } from "@/components/icons";
@@ -16,6 +15,7 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FeedPlaceholder } from "@/components/widget/feed-placeholder";
 import { FeedSection } from "@/components/widget/feed-section";
+import { FadeSuspense, PageFade } from "@/components/widget/page-fade";
 import { getFilter, getLayout, getPaging } from "@/lib/advanced-config";
 import { linkPreview } from "@/lib/utils";
 import { getFeedPage, getPreviewImage, parsePage } from "@/services/posts";
@@ -62,7 +62,7 @@ async function PostsFeed({ searchParams }: Props) {
 /** The feed of the home page, without the trending tags and the daily ranking. */
 export default function PostsPage({ searchParams }: Props) {
   return (
-    <>
+    <PageFade>
       {/* Right under the header, like on the page of a tag. */}
       <Separator />
       <div className="mx-auto max-w-[90rem] px-6 pt-5">
@@ -82,7 +82,7 @@ export default function PostsPage({ searchParams }: Props) {
           </BreadcrumbList>
         </Breadcrumb>
         <h1 className="sr-only">Posts</h1>
-        <Suspense
+        <FadeSuspense
           fallback={
             <>
               <Skeleton className="my-3 h-12 w-64 max-w-full rounded-full" />
@@ -94,8 +94,8 @@ export default function PostsPage({ searchParams }: Props) {
           }
         >
           <PostsFeed searchParams={searchParams} />
-        </Suspense>
+        </FadeSuspense>
       </div>
-    </>
+    </PageFade>
   );
 }
