@@ -78,7 +78,7 @@ async function RankingList({ rating }: { rating: Rating }) {
   );
 }
 
-/** Preview of the day's ranking. The full one is the Top tab. */
+/** Preview of the day's ranking. The full one is the Top tab of `/posts`. */
 export function Ranking({ rating }: { rating: Rating }) {
   return (
     <section
@@ -93,7 +93,7 @@ export function Ranking({ rating }: { rating: Rating }) {
         }
         action={
           <Link
-            href={homeHref({ tab: "top", period: "day" })}
+            href={homeHref({ tab: "top", period: "day", path: "/posts" })}
             className="rounded-md py-1.5 font-medium text-primary-text hover:text-foreground active:opacity-70"
           >
             See all
