@@ -2,6 +2,7 @@ import { Suspense, type ComponentProps } from "react";
 
 import { periodLinks, type HomeView } from "@/app/(home)/view";
 import type { FeedLayout } from "@/lib/advanced-config";
+import { pageHref } from "@/lib/utils";
 import type { FeedPage, FeedTab, PostQuery } from "@/services/posts";
 
 import { Feed } from "./feed";
@@ -39,7 +40,14 @@ export function FeedSection({
   return (
     <main id="feed" className="pb-14">
       <div className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-background/95 py-3 backdrop-blur-sm">
-        <SegmentedLinks label="Feed" links={links} />
+        <SegmentedLinks
+          label="Feed"
+          // Like the periods, they open at the start of the posts. Otherwise Next.js scrolls to the top of the page.
+          links={links.map((link) => ({
+            ...link,
+            href: pageHref(link.href, 1),
+          }))}
+        />
         {view?.tab === "top" && (
           <>
             {/* Phones: a menu, so the bar stays on one line. */}
