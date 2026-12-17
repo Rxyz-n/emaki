@@ -25,10 +25,16 @@ async function switchTheme(button: HTMLElement) {
   const box = button.getBoundingClientRect();
   const x = box.left + box.width / 2;
   const y = box.top + box.height / 2;
-  // Reaches the farthest corner.
+  // On phones the circle is drawn in a box that also covers the address bar, so its center can be higher than the button.
+  const { height } = getComputedStyle(
+    document.documentElement,
+    "::view-transition-group(root)",
+  );
+  const addressBar = parseFloat(height) - innerHeight || 0;
+  // Reaches the farthest corner. If it stopped short, the rest would change all at once at the end.
   const radius = Math.hypot(
     Math.max(x, innerWidth - x),
-    Math.max(y, innerHeight - y),
+    Math.max(y, innerHeight - y + addressBar),
   );
   const easing = "cubic-bezier(0.32, 0.72, 0, 1)";
 
