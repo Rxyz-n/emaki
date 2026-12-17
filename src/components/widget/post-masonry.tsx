@@ -44,11 +44,18 @@ function lastCells(cells: MasonryCell[]) {
 // masonic renders cells in search-tree order. Sort them so Tab and screen readers follow the feed.
 function MasonryList({
   children,
+  style,
   ...props
 }: Omit<ComponentProps<"div">, "children"> & { children: MasonryCell[] }) {
   const loadingCells = use(LoadingMore) ? lastCells(children) : null;
+  // masonic sets a fixed height without the skeletons. This makes room for one below the longest column,
+  // or they would cover the footer. The height already includes the gap.
+  const skeletonHeight = (Number(children[0]?.props.style.width ?? 0) * 4) / 3;
   return (
-    <div {...props}>
+    <div
+      {...props}
+      style={loadingCells ? { ...style, marginBottom: skeletonHeight } : style}
+    >
       {children
         .toSorted(
           (a, b) => a.props.children.props.index - b.props.children.props.index,
