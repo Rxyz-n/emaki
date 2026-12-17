@@ -6,6 +6,8 @@ import {
   createContext,
   use,
   useEffect,
+  useRef,
+  useState,
   type ComponentProps,
   type CSSProperties,
   type ReactElement,
@@ -66,6 +68,30 @@ function MasonryList({
   );
 }
 
+/**
+ * The distance from the top of the page to the list. masonic only measures it when the window changes size.
+ * If the content above grew, it would remove cards that are still in view.
+ */
+function useListOffset(isReady: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [offset, setOffset] = useState<number>();
+
+  useEffect(() => {
+    const list = ref.current;
+    if (!list) return;
+    // Content above the list can't change height without the page changing too.
+    const observer = new ResizeObserver(() => {
+      // Next.js hides this page after people leave it, and everything measures 0.
+      if (!list.offsetWidth) return;
+      setOffset(Math.round(list.getBoundingClientRect().top + window.scrollY));
+    });
+    observer.observe(document.body);
+    return () => observer.disconnect();
+  }, [isReady]);
+
+  return [ref, offset] as const;
+}
+
 function PostCardBelowFold(props: ComponentProps<typeof PostCard>) {
   return <PostCard {...props} belowFold />;
 }
@@ -89,12 +115,13 @@ export function PostMasonry({
   posts: Post[];
   loadingMore?: boolean;
   onNearEnd?: () => void;
-  /** For a short list under content that can change height. */
+  /** For lists that are never in the first view. */
   belowFold?: boolean;
   hideArtist?: boolean;
 }) {
   // null on the server: masonic needs the window size, so it only renders after hydration.
   const isPhone = useMediaQuery("(width <= 30rem)");
+  const [listRef, offset] = useListOffset(isPhone !== null);
 
   // Next.js hides this page after people leave it, and masonic misses any scrolling until they return.
   // Without this, opening the page again at the top shows the cards of the old position.
@@ -110,31 +137,32 @@ export function PostMasonry({
 
   return (
     <LoadingMore value={loadingMore}>
-      <Masonry
-        items={posts}
-        itemKey={(post) => post.id}
-        as={MasonryList}
-        // Not an inline function: masonic remounts every card if `render` changes identity.
-        render={
-          belowFold
-            ? PostCardBelowFold
-            : hideArtist
-              ? PostCardWithoutArtist
-              : PostCard
-        }
-        // masonic only looks up where the list is when the window changes size. If the content above grows,
-        // it would remove cards that are in view. So it keeps them all: 1000 windows up and down, not 2.
-        overscanBy={belowFold ? 1000 : undefined}
-        columnWidth={200}
-        maxColumnCount={5}
-        columnCount={isPhone ? 2 : undefined}
-        columnGutter={isPhone ? 12 : 16}
-        role="list"
-        tabIndex={-1}
-        onRender={(_, lastIndex) => {
-          if (lastIndex >= posts.length - 10) onNearEnd?.();
-        }}
-      />
+      <div ref={listRef}>
+        <Masonry
+          // Replaces masonic's own measurement. Its types leave this prop out.
+          {...(offset !== undefined && { offset })}
+          items={posts}
+          itemKey={(post) => post.id}
+          as={MasonryList}
+          // Not an inline function: masonic remounts every card if `render` changes identity.
+          render={
+            belowFold
+              ? PostCardBelowFold
+              : hideArtist
+                ? PostCardWithoutArtist
+                : PostCard
+          }
+          columnWidth={200}
+          maxColumnCount={5}
+          columnCount={isPhone ? 2 : undefined}
+          columnGutter={isPhone ? 12 : 16}
+          role="list"
+          tabIndex={-1}
+          onRender={(_, lastIndex) => {
+            if (lastIndex >= posts.length - 10) onNearEnd?.();
+          }}
+        />
+      </div>
     </LoadingMore>
   );
 }
